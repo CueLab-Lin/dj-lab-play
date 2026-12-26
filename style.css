@@ -392,11 +392,9 @@ main:has(#studio:not(.hidden)){max-width:none;height:calc(100dvh - var(--head));
 #vestaxPort{max-width:100%;margin-left:8px}
 #midiLog{white-space:pre-wrap;overflow-wrap:anywhere}
 #monitorHint:not([hidden]){position:fixed;z-index:100;top:12%;left:50%;transform:translateX(-50%);background:#152336;color:#e8ffff;border:1px solid #38dbce;border-radius:9px;box-shadow:0 8px 32px #000a;padding:12px 18px;max-width:90vw;pointer-events:none;font-size:14px}
-#quick380{padding:5px 8px;color:var(--cyan);font-size:12px;white-space:nowrap}
-#quick380[hidden]{display:none}
 .platter.held{outline:3px solid #ffbb4b;cursor:grabbing;box-shadow:0 0 24px #ffb34e70}
 #routing{max-height:90dvh;overflow:auto}
-@media(max-width:900px){#quick380{font-size:10px;padding:3px}#hpCaption{display:none}}
+@media(max-width:900px){#hpCaption{display:none}}
 #listenList{color:#7fffe7;white-space:nowrap}
 #records{padding:18px;width:min(540px,94vw);max-height:91dvh;background:#101323;color:#f5f5ff;border:1px solid #454467;border-radius:18px;overflow:auto;box-shadow:0 30px 90px #000b}
 #records::backdrop{background:#030412cf;backdrop-filter:blur(7px)}

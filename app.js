@@ -1,12 +1,12 @@
-import {factory380,is380,presets380} from './vci380.js?v=1.1.0'
-import {stage} from './stage.js?v=1.1.0'
-import {roles,roleOf,accepts,normalize,sameInput,externalBus} from './rig.js?v=1.1.0'
+import {factory380,is380,presets380} from './vci380.js?v=1.1.1'
+import {stage} from './stage.js?v=1.1.1'
+import {roles,roleOf,accepts,normalize,sameInput,externalBus} from './rig.js?v=1.1.1'
 'use strict';
-import {createEQ,eqValue,eqFraction} from './eq.js?v=1.1.0'
-import {audience} from './audience.js?v=1.1.0'
-import {render,roll} from './patterns.js?v=1.1.0'
-import {titles,pathFor,prepareParts,printAtTempo} from './records.js?v=1.1.0'
-import {songs,draw as drawSongs} from './songs.js?v=1.1.0'
+import {createEQ,eqValue,eqFraction} from './eq.js?v=1.1.1'
+import {audience} from './audience.js?v=1.1.1'
+import {render,roll} from './patterns.js?v=1.1.1'
+import {titles,pathFor,prepareParts,printAtTempo} from './records.js?v=1.1.1'
+import {songs,draw as drawSongs} from './songs.js?v=1.1.1'
 let playlist=read('djlab-shuffle-v1',null)??{}
 const $=id=>document.getElementById(id), clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), mod=(x,n)=>((x%n)+n)%n;
 function read(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}}
@@ -65,7 +65,7 @@ function setOriginal(d,base,song){stop(d);d.original=true;d.bpm=base;d.name=d.i?
 let program,phones,route='off',links=[],headAudio,deviceKey='',masterKey='',switching=false
 const panel=$('routing')
 function notifyRoute(msg){$('routingMsg').textContent=msg}
-function showRouting(){if(!panel.open){panel.showModal();$('auto380').disabled=!!session;$('applyRoute').disabled=!!session;$('checkMain').disabled=switching;$('checkPhones').disabled=!!session||route==='off';if(session)notifyRoute('可直接測試主喇叭，計時會繼續。更換輸出需先結束本局。')}}
+function showRouting(){if(!panel.open){panel.showModal();$('applyRoute').disabled=!!session;$('checkMain').disabled=switching;$('checkPhones').disabled=!!session||route==='off';if(session)notifyRoute('可直接測試主喇叭，計時會繼續。更換輸出需先結束本局。')}}
 function cueState(d,on){
  d.listening=on
  const button=$('pfl'+d.id)
@@ -83,7 +83,7 @@ function monitorHint(msg){
 function listen(d){
  if(switching||external)return
  if(route==='off'){
-  monitorHint(session?'尚未分軌。請在本局結束後按「VCI-380 快速設定」。':'先按「VCI-380 快速設定」分開耳機與喇叭。')
+  monitorHint(session?'耳機還沒設定。請在本局結束後按右上角「耳機設定」。':'要用耳機預聽，請先按右上角「耳機設定」。')
   return
  }
  cueState(d,!d.listening)
@@ -91,31 +91,6 @@ function listen(d){
 }
 const output380=()=>[...$('mainDevice').options].find(o=>o.value&&/vci[\s_-]*380/i.test(o.text))
 const default380=()=>ctx.destination.maxChannelCount>=4&&inputs().some(active380)
-async function setup380(){
- if(session||switching||busy)return
- if(decks.some(d=>d.playing)){(panel.open?notifyRoute:monitorHint)('請先暫停兩軌，再設定耳機。');return}
- const btn=$('quick380'),tip=panel.open?notifyRoute:monitorHint
- btn.disabled=true;$('auto380').disabled=true;$('question').disabled=true
- try{
-  await init()
-  await scan()
-  // MIDI 已認出 VCI-380 且預設輸出有四聲道時，不必要求麥克風權限
-  if(!output380()&&!default380())await scan(true)
-  const device=output380()
-  if((!device||!ctx.setSinkId)&&ctx.destination.maxChannelCount<4){
-   tip('請在 Mac「聲音 → 輸出」選 VCI-380，再按一次快速設定。')
-   return
-  }
-  $('mainDevice').value=device&&ctx.setSinkId?device.value:''
-  $('routeMode').value='four';$('routeMode').onchange()
-  await applyRoute()
-  if(route==='four'){
-   tip('已分軌。先調低音量，插上耳機並轉向 CUE，按「測試耳機」。')
-   $('quick380').textContent='測試耳機'
-  }else tip($('routingMsg').textContent)
- }catch{tip('無法啟用四聲道。請在 Mac 選 VCI-380 作為輸出，再試一次。')}
- finally{btn.disabled=false;$('auto380').disabled=false;$('question').disabled=false}
-}
 let external=null
 function externalUI(on){
  $('checkMain').textContent=on?'測試 A · 1–2':'測試主喇叭'
@@ -138,7 +113,6 @@ function direct(){
  program.connect(ctx.destination)
  $('audioSetup').textContent='耳機設定'
  $('checkPhones').disabled=true
- $('quick380').textContent='VCI-380 快速設定'
 }
 function stereo(node){node.channelCount=2;node.channelCountMode='explicit';node.channelInterpretation='speakers';return node}
 function fourChannels(reverse){
@@ -202,8 +176,6 @@ async function applyRoute(){
  }
  route=mode
  rememberRoute()
- $('quick380').textContent=mode==='off'?'VCI-380 快速設定':'測試耳機'
- $('quick380').hidden=!!external||!!session
  if(external){
   externalUI(true)
   $('checkPhones').disabled=false
@@ -231,8 +203,6 @@ $('checkMain').onclick=()=>ping(false).catch(e=>notifyRoute('測試失敗：'+e.
 $('checkPhones').onclick=()=>ping(true)
 $('routeMode').onchange=()=>{$('headField').hidden=$('routeMode').value!=='pair';$('externalInfo').hidden=$('routeMode').value!=='external'}
 $('audioSetup').onclick=showRouting
-$('auto380').onclick=setup380
-$('quick380').onclick=()=>route==='off'?setup380():ping(true)
 
 $('scan').onclick=()=>scan(true)
 $('applyRoute').onclick=applyRoute
@@ -281,7 +251,7 @@ async function applySaved(){
   $('routeMode').value='four';$('routeMode').onchange()
   $('mainDevice').value=device?device.value:''
   await applyRoute()
-  if(route==='four')monitorHint('已自動開啟 VCI-380 耳機監聽。')
+  if(route==='four')monitorHint('已自動開啟耳機監聽。')
   return
  }
  const four=saved.mode==='four'||saved.mode==='reverse'
@@ -680,7 +650,6 @@ function pick(l){
 }
 document.querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>pick(b.dataset.level))
 function lock(yes){
- $('quick380').hidden=yes||!!external
  document.querySelectorAll('.tabs button,.nav,#midiConnect,#name,#seeBoard,#listenList').forEach(b=>b.disabled=yes)
  $('steps').classList.toggle('referenceA',yes)
  $('steps').title=yes?'A 軌拍點 · 暫停時保留目前拍數':'四拍指示'
@@ -1241,8 +1210,8 @@ function showMidiReady(){
  const ins=inputs(),v=ins.find(active380)
  if(!midi){if(!navigator.requestMIDIAccess)noMidi();return}
  if(!ins.length)return midiInfo('找不到 MIDI 輸入','請檢查電源和 USB。Mac 開啟「音訊 MIDI 設定」→「視窗」→「顯示 MIDI 工作室」，確認裝置在線。')
- if(v)midiInfo('VCI-380 已自動設定好','不用配對。動一下控制器確認圖上會亮，就可以回「對拍挑戰」開始練習。')
- else midiInfo('已連接，等待操作',splitRig?'請指定各輸入埠。單台 VCI-380 請改用一體式控制器。':'按「依序學習」，照提示一個一個動控制器就好。VCI-380 若沒有自動認出，請到進階設定選它的輸入埠。')
+ if(v)midiInfo('控制器已自動設定好','不用配對。動一下控制器確認圖上會亮，就可以回「對拍挑戰」開始練習。')
+ else midiInfo('已連接，等待操作',splitRig?'請指定各輸入埠。只有一台控制器時，請改用一體式控制器。':'按「依序學習」，照提示一個一個動控制器就好。')
 }
 $('vestaxPort').onchange=e=>{forced=e.target.value;save('djlab-380-port',forced);cancel();if(midi)devices();else showMidiReady()}
 function devices(){
@@ -1254,7 +1223,7 @@ function devices(){
  if(forced&&forced!=='off'&&!ins.some(p=>p.id===forced))field.add(new Option('未連接 · '+forced,forced))
  field.value=forced
  $('devices').textContent=ins.length?ins.map(portName).join('、'):'未找到 MIDI 輸入裝置'
- $('midiConnect').textContent=ins.some(active380)?'VCI-380 已連接':ins.length?'MIDI '+ins.length+' 裝置':'連接 MIDI'
+ $('midiConnect').textContent=ins.some(active380)?'控制器已連接':ins.length?'MIDI '+ins.length+' 裝置':'連接 MIDI'
  showMidiReady()
  for(const [role,field] of Object.entries(roleFields)){
   field.replaceChildren(new Option('選擇輸入埠',''))
