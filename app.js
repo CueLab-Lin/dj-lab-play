@@ -1,12 +1,12 @@
-import {factory380,is380,presets380} from './vci380.js?v=1.0.0'
-import {stage} from './stage.js?v=1.0.0'
-import {roles,roleOf,accepts,normalize,sameInput,externalBus} from './rig.js?v=1.0.0'
+import {factory380,is380,presets380} from './vci380.js?v=1.1.0'
+import {stage} from './stage.js?v=1.1.0'
+import {roles,roleOf,accepts,normalize,sameInput,externalBus} from './rig.js?v=1.1.0'
 'use strict';
-import {createEQ,eqValue,eqFraction} from './eq.js?v=1.0.0'
-import {audience} from './audience.js?v=1.0.0'
-import {render,roll} from './patterns.js?v=1.0.0'
-import {titles,pathFor,prepareParts,printAtTempo} from './records.js?v=1.0.0'
-import {songs,draw as drawSongs} from './songs.js?v=1.0.0'
+import {createEQ,eqValue,eqFraction} from './eq.js?v=1.1.0'
+import {audience} from './audience.js?v=1.1.0'
+import {render,roll} from './patterns.js?v=1.1.0'
+import {titles,pathFor,prepareParts,printAtTempo} from './records.js?v=1.1.0'
+import {songs,draw as drawSongs} from './songs.js?v=1.1.0'
 let playlist=read('djlab-shuffle-v1',null)??{}
 const $=id=>document.getElementById(id), clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), mod=(x,n)=>((x%n)+n)%n;
 function read(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}}
@@ -686,8 +686,10 @@ function lock(yes){
  $('steps').title=yes?'A 軌拍點 · 暫停時保留目前拍數':'四拍指示'
  $('question').textContent=yes?'放棄本局':ranked?'▶　開始競速':'▶　開始練習'
 }
+// GitHub 網頁版由 meta 指定排行榜伺服器，其他版本用同網站的 API
+const raceApi=document.querySelector('meta[name=race-api]')?.content||'/api/race'
 async function post(payload){
- const res=await fetch('/api/race',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(10000)})
+ const res=await fetch(raceApi,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(10000)})
  if(!res.ok)throw Error('排行榜連線或成績驗證失敗')
  return res.json()
 }
@@ -856,7 +858,7 @@ async function loadBoard(){
  const l=$('ranking'),n=++ticket
  l.textContent='讀取中…'
  try{
- const r=await fetch('/api/race?level='+$('boardLevel').value,{cache:'no-store'})
+ const r=await fetch(raceApi+'?level='+$('boardLevel').value,{cache:'no-store'})
  const data=await r.json()
  if(!Array.isArray(data))throw Error()
  if(n!==ticket)return
