@@ -1,16 +1,25 @@
-import {factory380,is380,presets380} from './vci380.js?v=1.1.1'
-import {stage} from './stage.js?v=1.1.1'
-import {roles,roleOf,accepts,normalize,sameInput,externalBus} from './rig.js?v=1.1.1'
+import {factory380,is380,presets380} from './vci380.js?v=1.1.2'
+import {stage} from './stage.js?v=1.1.2'
+import {roles,roleOf,accepts,normalize,sameInput,externalBus} from './rig.js?v=1.1.2'
 'use strict';
-import {createEQ,eqValue,eqFraction} from './eq.js?v=1.1.1'
-import {audience} from './audience.js?v=1.1.1'
-import {render,roll} from './patterns.js?v=1.1.1'
-import {titles,pathFor,prepareParts,printAtTempo} from './records.js?v=1.1.1'
-import {songs,draw as drawSongs} from './songs.js?v=1.1.1'
+import {createEQ,eqValue,eqFraction} from './eq.js?v=1.1.2'
+import {audience} from './audience.js?v=1.1.2'
+import {render,roll} from './patterns.js?v=1.1.2'
+import {titles,pathFor,prepareParts,printAtTempo} from './records.js?v=1.1.2'
+import {songs,draw as drawSongs} from './songs.js?v=1.1.2'
 let playlist=read('djlab-shuffle-v1',null)??{}
 const $=id=>document.getElementById(id), clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), mod=(x,n)=>((x%n)+n)%n;
 function read(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
+// 旋鈕連續轉動時，停手後才寫入一次
+const lateSaves=new Map()
+function saveLater(k,v){clearTimeout(lateSaves.get(k)?.timer);lateSaves.set(k,{v,timer:setTimeout(()=>{lateSaves.delete(k);save(k,v)},400)})}
+window.addEventListener('pagehide',()=>{for(const [k,x] of lateSaves){clearTimeout(x.timer);save(k,x.v)}lateSaves.clear()})
+// 文字沒變就不碰畫面，避免多餘的重新排版
+function put(id,text){const el=$(id);text=String(text);if(el.textContent!==text)el.textContent=text}
+function setVar(el,name,value){const seen=el.cssSeen||={};if(seen[name]!==value){seen[name]=value;el.style.setProperty(name,value)}}
+// 裝置或網路沒回應時不能無限等待，否則按鈕會一直鎖住
+function within(job,ms,text){let timer;return Promise.race([job,new Promise((_,no)=>{timer=setTimeout(()=>no(Error(text)),ms)})]).finally(()=>clearTimeout(timer))}
 let meter,level="easy",ranked=false,busy=false,ctx, master, midi, learning=null, mappings=read('djlab-mappings',[]), history=read('djlab-history',[]), session=null, initPromise;
 const levels={easy:'純鼓',medium:'器樂',hard:'英文演唱'};const decks=['A','B'].map((id,i)=>({id,i,bpm:i?128:124,pitch:0,pos:0,at:0,playing:false,source:null,buffer:null,original:true,name:i?'Pulse / Percussion':'Grid / House',volume:i?0:1,low:0,mid:0,high:0,angle:0}));
 const rate=d=>1+d.pitch/100, bpm=d=>Math.round(d.bpm*rate(d)*10)/10;
@@ -22,8 +31,8 @@ function rotation(d,now=ctx?.currentTime||0){
 function paintDisc(d,now){
  const angle=rotation(d,now)
  const disc=$('disc'+d.id)
- disc.style.setProperty('--rotation',mod(angle,360).toFixed(3)+'deg')
- disc.classList.toggle('spinning',d.playing)
+ setVar(disc,'--rotation',mod(angle,360).toFixed(3)+'deg')
+ if(disc.classList.contains('spinning')!==d.playing)disc.classList.toggle('spinning',d.playing)
 }
 function position(d,at=ctx?.currentTime){return d.buffer?mod(d.pos+(d.playing?elapsed(d,at):0),d.buffer.duration):0}
 function audioBuffer(base,type,song){
@@ -135,7 +144,7 @@ async function scan(ask=false){
  const stream=await navigator.mediaDevices.getUserMedia({audio:true})
  stream.getTracks().forEach(t=>t.stop())
  }
- const list=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='audiooutput'&&x.deviceId&&!['default','communications'].includes(x.deviceId))
+ const list=(await within(navigator.mediaDevices.enumerateDevices(),5000,'讀取裝置逾時')).filter(x=>x.kind==='audiooutput'&&x.deviceId&&!['default','communications'].includes(x.deviceId))
  for(const id of ['mainDevice','headDevice']){
  const field=$(id),old=field.value
  field.replaceChildren(new Option(id==='mainDevice'?'系統預設主輸出':'選擇獨立耳機裝置',''))
@@ -156,7 +165,7 @@ async function applyRoute(){
  const mode=$('routeMode').value,main=$('mainDevice').value,hp=$('headDevice').value
  if(main!==masterKey){
  if(!ctx.setSinkId)throw Error('此瀏覽器無法切換輸出，請改用系統預設裝置。')
- await ctx.setSinkId(main);masterKey=main
+ const change=ctx.setSinkId(main).then(()=>{masterKey=main});await within(change,8000,'輸出裝置沒有回應，請重新接上後再試。')
  }
  if(mode==='external'){
   external=externalBus(ctx,decks)
@@ -169,9 +178,9 @@ async function applyRoute(){
  const stream=ctx.createMediaStreamDestination()
  headAudio=new Audio()
  if(!headAudio.setSinkId)throw Error('此瀏覽器無法指定第二個音訊輸出。')
- await headAudio.setSinkId(hp)
+ await within(headAudio.setSinkId(hp),8000,'耳機裝置沒有回應，請重新接上後再試。')
  headAudio.srcObject=stream.stream
- await headAudio.play()
+ await within(headAudio.play(),8000,'耳機裝置沒有回應，請重新接上後再試。')
  phones.connect(stream);links.push(stream);deviceKey=hp
  }
  route=mode
@@ -208,7 +217,7 @@ $('scan').onclick=()=>scan(true)
 $('applyRoute').onclick=applyRoute
 $('doneRouting').onclick=()=>panel.close()
 $('hpGain').value=read('djlab-hp',.3);$('hpValue').textContent=Math.round(+$('hpGain').value*100)+'%'
-$('hpGain').oninput=()=>{const v=+$('hpGain').value;save('djlab-hp',v);$('hpValue').textContent=Math.round(v*100)+'%';if(phones)phones.gain.setTargetAtTime(v,ctx.currentTime,.01)}
+$('hpGain').oninput=()=>{const v=+$('hpGain').value;saveLater('djlab-hp',v);put('hpValue',Math.round(v*100)+'%');if(phones)phones.gain.setTargetAtTime(v,ctx.currentTime,.01)}
 navigator.mediaDevices?.addEventListener?.('devicechange',async()=>{
  // macOS 常在插拔其他裝置或取得權限時觸發 devicechange；只有正在使用的輸出真的消失才關閉監聽。
  await scan()
@@ -296,7 +305,7 @@ async function init(){
   ctx.onstatechange=audioState
  }
  const wake=ctx.state==='running'?Promise.resolve():ctx.resume()
- if(!initPromise)initPromise=(async()=>{master=ctx.createGain();master.gain.value=+$('master').value;const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-3;limiter.ratio.value=12;program=stereo(ctx.createGain());phones=stereo(ctx.createGain());phones.gain.value=+$('hpGain').value;meter=ctx.createAnalyser();meter.fftSize=1024;meter.smoothingTimeConstant=.4;master.connect(limiter);limiter.connect(program);limiter.connect(meter);program.connect(ctx.destination);for(const d of decks){d.eq=createEQ(ctx,d);d.gain=ctx.createGain();d.vu=ctx.createAnalyser();d.vu.fftSize=1024;d.samples=new Float32Array(1024);d.gain.connect(d.vu);d.gain.gain.value=d.volume;d.tap=ctx.createGain();d.tap.gain.value=0;d.eq.output.connect(d.tap).connect(phones);d.eq.output.connect(d.gain).connect(master);setOriginal(d,d.bpm)}mix()})();await Promise.all([wake,initPromise])
+ if(!initPromise)initPromise=(async()=>{master=ctx.createGain();master.gain.value=+$('master').value;const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-3;limiter.ratio.value=12;program=stereo(ctx.createGain());phones=stereo(ctx.createGain());phones.gain.value=+$('hpGain').value;meter=ctx.createAnalyser();meter.fftSize=1024;meter.smoothingTimeConstant=.4;master.connect(limiter);limiter.connect(program);limiter.connect(meter);program.connect(ctx.destination);for(const d of decks){d.eq=createEQ(ctx,d);d.gain=ctx.createGain();d.vu=ctx.createAnalyser();d.vu.fftSize=1024;d.samples=new Float32Array(1024);d.gain.connect(d.vu);d.gain.gain.value=d.volume;d.tap=ctx.createGain();d.tap.gain.value=0;d.eq.output.connect(d.tap).connect(phones);d.eq.output.connect(d.gain).connect(master);setOriginal(d,d.bpm)}mix()})();await initPromise;await within(wake,8000,'音訊裝置沒有回應，請檢查系統輸出後再試。')
  audioState()
  if(route==='off'&&!switching)await restoreRoute()
 }
@@ -466,20 +475,21 @@ function pitch(d,v){
 function mix(){
  const x=clamp(+$('cross').value,-1,1)
  const [a,b]=decks
- const output=$('xfStatus')
- output.textContent=external?'外接 Mixer · VOL 交卷':x===1?(!b.playing?'B 未播放 · 請按 B 播放':!b.volume?'B 音量為 0 · 請推高 B 軌 VOL':!+$('master').value?'MASTER 為 0':'主輸出 · 僅 B'):x===-1?'主輸出 · 僅 A':x===0?'中央 · A + B':(x>0?'偏 B ':'偏 A ')+Math.round(Math.abs(x)*100)+'%'
+ put('xfStatus',external?'外接 Mixer · VOL 交卷':x===1?(!b.playing?'B 未播放 · 請按 B 播放':!b.volume?'B 音量為 0 · 請推高 B 軌 VOL':!+$('master').value?'MASTER 為 0':'主輸出 · 僅 B'):x===-1?'主輸出 · 僅 A':x===0?'中央 · A + B':(x>0?'偏 B ':'偏 A ')+Math.round(Math.abs(x)*100)+'%')
  if(!ctx)return
  decks.forEach(d=>{
  const k=x===1?d.i:x===-1?1-d.i:d.i?Math.sin((x+1)*Math.PI/4):Math.cos((x+1)*Math.PI/4)
  const v=d.volume*k
- d.mainLevel=v;if(!v){d.magnitude=0;d.gain.gain.cancelScheduledValues(ctx.currentTime);d.gain.gain.setValueAtTime(0,ctx.currentTime)}
- else d.gain.gain.setTargetAtTime(v,ctx.currentTime,.015);d.eq.update(d)});master.gain.setTargetAtTime(+$('master').value,ctx.currentTime,.015)}
-function syncUI(d){if(!$('track'+d.id))return;let id=d.id;$('track'+id).textContent=d.name;$('meta'+id).textContent=levels[level]+' · 8 小節';$('bpm'+id).textContent=(session&&ranked)?'— —':d.original?bpm(d).toFixed(1):'— —';const slider=$('pitch'+id),span=Math.floor(d.bpm*1.2+1e-8)/10
+ d.mainLevel=v;if(!v)d.magnitude=0;if(d.sentGain!==v){d.sentGain=v;if(!v){d.gain.gain.cancelScheduledValues(ctx.currentTime);d.gain.gain.setValueAtTime(0,ctx.currentTime)}
+ else d.gain.gain.setTargetAtTime(v,ctx.currentTime,.015)}d.eq.update(d)})
+ const total=+$('master').value
+ if(master.sent!==total){master.sent=total;master.gain.setTargetAtTime(total,ctx.currentTime,.015)}}
+function syncUI(d){if(!$('track'+d.id))return;let id=d.id;put('track'+id,d.name);put('meta'+id,levels[level]+' · 8 小節');put('bpm'+id,(session&&ranked)?'— —':d.original?bpm(d).toFixed(1):'— —');const slider=$('pitch'+id),span=Math.floor(d.bpm*1.2+1e-8)/10
  slider.min=-span;slider.max=span;slider.value=(bpm(d)-d.bpm).toFixed(1)
  slider.setAttribute('aria-valuetext',ranked&&session?'速度隱藏':bpm(d).toFixed(1)+' BPM')
  const label=$('pitchVal'+id)
  label.style.color=d.pendingPitch!=null?'#ffca69':''
- label.textContent=d.pendingPitch!=null?(d.pendingPitch>0?'↑ 回推':'↓ 回推'):(d.pitch>=0?'+':'')+d.pitch.toFixed(1)+'%';$('play'+id).textContent=d.playing?'Ⅱ 暫停':'▶ 播放';$('play'+id).classList.toggle('playing',d.playing)}
+ put('pitchVal'+id,d.pendingPitch!=null?(d.pendingPitch>0?'↑ 回推':'↓ 回推'):(d.pitch>=0?'+':'')+d.pitch.toFixed(1)+'%');put('play'+id,d.playing?'Ⅱ 暫停':'▶ 播放');$('play'+id).classList.toggle('playing',d.playing)}
 function deckHTML(d){let id=d.id;return '<article class="deck '+(d.i?'bdeck':'')+'"><div class="deckhead"><span class="decklabel">DECK '+id+'</span><button class="vocalSolo" id="vocal'+id+'" hidden aria-pressed="false" title="此軌只播放英文人聲，保留推桿與 EQ">清唱</button><span class="signal" title="推桿後訊號"><i id="vu'+id+'"></i></span><span class="trackmeta" id="time'+id+'">00:00</span></div><div class="track" id="track'+id+'"></div><div class="trackmeta" id="meta'+id+'"></div><div class="deckgrid"><div class="platter" id="jog'+id+'" role="slider" tabindex="0" aria-label="Jog '+id+'，方向鍵微調"><div class="disc" id="disc'+id+'" aria-hidden="true"><div class="vinyl"><span class="stripe"></span><span class="groove"></span><span class="vinylLabel"><b>DJ LAB</b><em>'+id+'</em></span></div></div><span class="needleMark"></span></div><div class="pitch"><span class="bpm" id="bpm'+id+'"></span><span class="trackmeta">BPM</span><input type="range" id="pitch'+id+'" min="-12" max="12" step=".1" value="0" aria-label="Pitch '+id+'"><span class="trackmeta" id="pitchVal'+id+'">+0.0%</span></div></div><div class="transport"><button id="back'+id+'" aria-label="向後微調">− JOG</button><button id="cue'+id+'">CUE</button><button id="play'+id+'" class="play">▶ 播放</button><button id="forward'+id+'" aria-label="向前微調">+ JOG</button></div></article>'}
 $('decks').innerHTML=decks.map(deckHTML).join('');
 const box=document.createElement('div')
@@ -554,7 +564,7 @@ function setControl(d,k,v){
  d[k]=v
  if(k==='volume'){
   $(k+d.id).value=v
-  $(k+'Val'+d.id).textContent=Math.round(v*100)+'%'
+  put(k+'Val'+d.id,Math.round(v*100)+'%')
  }else dialRender.get(k+d.id)()
  mix()
  if(k==='volume')checkFinish()
@@ -709,7 +719,7 @@ async function begin(){
  $('status').textContent='計時中 · 等待 B 軌播放'
  $('hint').textContent=ranked?'按 B 播放，可用內耳 CUE B 預聽。':'按 B 播放，推高 B 軌試聽。雙軌 100% 即結算。'
 
- }catch(e){endRound();$('status').textContent='無法開局，請檢查音訊或網路後再試。'}
+ }catch(e){endRound();$('status').textContent=/沒有回應|太久/.test(e.message)?e.message:'無法開局，請檢查音訊或網路後再試。'}
  finally{busy=false;$('question').disabled=false}
 }
 $('question').onclick=begin
@@ -725,10 +735,10 @@ function display(m){
  $('score').innerHTML=score+'<small>%</small>'
  studio.classList.toggle('locked',score===100)
  }
- $('scoreBar').style.width=(m?.score||0)+'%'
- $('bpmError').textContent=m?m.db.toFixed(1)+' BPM':'—'
- $('phaseError').textContent=m?m.dt.toFixed(1)+' ms':'—'
- $('phaseText').textContent=m?(m.score===100?'完美對拍':'對拍中'):session?(ranked?'競速中':'練習中'):'待命'
+ const width=(m?.score||0)+'%';if($('scoreBar').style.width!==width)$('scoreBar').style.width=width
+ put('bpmError',m?m.db.toFixed(1)+' BPM':'—')
+ put('phaseError',m?m.dt.toFixed(1)+' ms':'—')
+ put('phaseText',m?(m.score===100?'完美對拍':'對拍中'):session?(ranked?'競速中':'練習中'):'待命')
 }
 function assess(t){
  if(!session)return
@@ -736,29 +746,29 @@ function assess(t){
 
  if(!decks[0].playing){
   display(null)
-  $('hint').textContent='A 軌已暫停，按播放續播。計時繼續。'
+  put('hint','A 軌已暫停，按播放續播。計時繼續。')
   return
  }
  if(external){
   display(!ranked&&decks[1].playing?measure():null)
-  $('hint').textContent='用外接 Mixer 監聽與混音。雙軌播放後，將已配對或畫面上的兩支 VOL 推滿交卷。'
+  put('hint','用外接 Mixer 監聽與混音。雙軌播放後，將已配對或畫面上的兩支 VOL 推滿交卷。')
   return
  }
- if(!decks[1].playing){display(null);$('hint').textContent=ranked?'按 B 播放，可用內耳 CUE B 預聽。':'請按 B 軌的播放鍵，再推高 B 軌 VOL。';return}
+ if(!decks[1].playing){display(null);put('hint',ranked?'按 B 播放，可用內耳 CUE B 預聽。':'請按 B 軌的播放鍵，再推高 B 軌 VOL。');return}
  if(ranked){
   const x=+$('cross').value
-  $('hint').textContent=!+$('master').value?'MASTER 為 0，請調高總音量。'
+  put('hint',!+$('master').value?'MASTER 為 0，請調高總音量。'
    :!decks[1].volume?'B 軌 VOL 為 0，可用耳機預聽或推高至 1～99% 混音。'
    :x===-1?'目前只外放 A，向右移動 Crossfader 加入 B。'
    :x===1?'目前只外放 B，向左移動 Crossfader 加入 A。'
-   :'聽準後將 A、B 兩支 VOL 都推到 100% 交卷。'
+   :'聽準後將 A、B 兩支 VOL 都推到 100% 交卷。')
   display(null)
   return
  }
  const m=measure()
  display(m)
  const listening=route!=='off'&&decks[1].listening&&+$('hpGain').value>0
- $('hint').textContent=+$('cross').value===1&&!decks[1].volume?'Crossfader 已在 B，請推高 B 軌 VOL 才會外放。':!listening&&!decks[1].volume?'B 軌音量為 0，請推高 B 軌 VOL 或開啟耳機預聽。':!listening&&+$('cross').value===-1?'Crossfader 在最左側，移回中央就能聽到 B 軌。':!listening&&!+$('master').value?'請轉高 MASTER 總音量。':m.score===100?'已對齊！將兩支 VOL 都推到 100% 結算。':Math.abs(m.db)>.1?(m.db>0?'B 軌太快，降低 B 的 Pitch。':'B 軌太慢，提高 B 的 Pitch。'):(m.dt>0?'B 軌超前，按 B 的 − JOG。':'B 軌落後，按 B 的 + JOG。')
+ put('hint',+$('cross').value===1&&!decks[1].volume?'Crossfader 已在 B，請推高 B 軌 VOL 才會外放。':!listening&&!decks[1].volume?'B 軌音量為 0，請推高 B 軌 VOL 或開啟耳機預聽。':!listening&&+$('cross').value===-1?'Crossfader 在最左側，移回中央就能聽到 B 軌。':!listening&&!+$('master').value?'請轉高 MASTER 總音量。':m.score===100?'已對齊！將兩支 VOL 都推到 100% 結算。':Math.abs(m.db)>.1?(m.db>0?'B 軌太快，降低 B 的 Pitch。':'B 軌太慢，提高 B 的 Pitch。'):(m.dt>0?'B 軌超前，按 B 的 − JOG。':'B 軌落後，按 B 的 + JOG。'))
 }
 async function checkFinish(){
  if(!session||!decks.every(d=>d.playing))return
@@ -851,6 +861,10 @@ effects.value=reduced.matches?'off':read('djfx-stage',oldFx==='full'?'festival':
 effects.onchange=()=>save('djfx-stage',effects.value)
 reduced.onchange=()=>{if(reduced.matches){effects.value='off'}}
 const colors=['#24f5e4','#bb80ff']
+// 光暈變數不往下繼承（見 style.css），只設定在真的用到的元素
+const glowing=[studio,...studio.querySelectorAll('.wavepanel,.deck,.clockbox,#clock')]
+const glow32=v=>String(Math.round(v*32)/32)
+let light=false,lag=0
 let lastPaint=-100,peakBuffer,lowMeter=0,previousNumber=-1
 function polygon(x,y,rx,ry,r){
  g.beginPath()
@@ -918,7 +932,7 @@ function waveform(d,w,h,p,beat,hide){
   const amp=Math.min(.206*h,Math.max(.75,v*h*.31))*(1+.055*beat)
   g.moveTo(x,y-amp);g.lineTo(x,y+amp)
  }
- g.strokeStyle=color;g.lineWidth=1.6;g.globalAlpha=.95;g.shadowBlur=7;g.shadowColor=color;g.stroke()
+ g.strokeStyle=color;g.lineWidth=1.6;g.globalAlpha=.95;if(!light){g.shadowBlur=7;g.shadowColor=color}g.stroke()
  g.shadowBlur=0;g.globalAlpha=.42;g.strokeStyle='white';g.lineWidth=.7;g.stroke();g.restore()
 }
 function draw(t){
@@ -926,7 +940,7 @@ function draw(t){
  const [a,b]=decks,blind=!!(ranked&&session),active=a.playing||(!blind&&b.playing)
  if(!active&&t-lastPaint<(fx?33:100))return
  lastPaint=t
- const w=c.clientWidth,h=c.clientHeight,dp=Math.min(window.devicePixelRatio||1,2)
+ const w=c.clientWidth,h=c.clientHeight,dp=Math.min(window.devicePixelRatio||1,light?1:2)
  if(!w||!h)return
  if(c.width!==Math.round(w*dp)||c.height!==Math.round(h*dp)){c.width=Math.round(w*dp);c.height=Math.round(h*dp)}
  g.setTransform(dp,0,0,dp,0,0)
@@ -950,16 +964,17 @@ function draw(t){
   const p=position(d,at),masked=blind&&d.i
   const push=masked?0:d.playing&&d.original?fx*Math.exp(-mod(p*d.bpm/60,1)*7):d.playing?kick:0
   waveform(d,w,h,p,push,blind)
-  $('time'+d.id).textContent=masked?'—:—':String(Math.floor(p/60)).padStart(2,'0')+':'+String(Math.floor(p%60)).padStart(2,'0')
+  put('time'+d.id,masked?'—:—':String(Math.floor(p/60)).padStart(2,'0')+':'+String(Math.floor(p%60)).padStart(2,'0'))
   if(d.vu){
    d.vu.getFloatTimeDomainData(d.samples)
    let peak=0
    for(let i=0;i<d.samples.length;i+=2)peak=Math.max(peak,Math.abs(d.samples[i]))
    d.magnitude=d.playing&&d.mainLevel>0&&bands.some(k=>d[k]>-24)?Math.max((d.magnitude||0)*.91,Math.min(1,peak*2)):0
-   $('vu'+d.id).style.transform='scaleX('+d.magnitude+')'
+   const scale='scaleX('+d.magnitude.toFixed(3)+')'
+   if(d.vuScale!==scale){d.vuScale=scale;$('vu'+d.id).style.transform=scale}
   }
   paintDisc(d,at)
-  $('jog'+d.id).style.setProperty('--thump',push.toFixed(3))
+  setVar($('jog'+d.id),'--thump',glow32(push))
  }
  const x=w/2,y=h/2
  if(!blind){
@@ -981,27 +996,46 @@ function draw(t){
   g.save();g.globalAlpha=hit*.75;g.strokeStyle='#abfaff';g.lineWidth=2
   polygon(x,y,w*(.12+phase*1.9),h*(.16+phase*2.2),0);g.stroke();g.restore()
  }
- studio.style.setProperty('--kick',kick.toFixed(3))
- studio.style.setProperty('--drop',hit.toFixed(3))
+ for(const el of glowing){setVar(el,'--kick',glow32(kick));setVar(el,'--drop',glow32(hit))}
  const visible=musical||session?n:-1
  if(previousNumber!==visible){previousNumber=visible;[...$('steps').children].forEach((e,i)=>e.classList.toggle('now',i===visible))}
  studio.classList.toggle('blind',blind)
  if($('waveLegend').dataset.blind!==String(blind)){$('waveLegend').dataset.blind=String(blind);$('waveLegend').textContent=blind?'純聽感 · A 軌節拍':'中央線為目前拍點'}
 }
-let lastAssessment=0
+let lastAssessment=0,lastFrame=0,lastFan=0,drawErrors=0
+// 電腦忙不過來時改用較省的畫質，拍點與聲音不受影響
+function pace(t){
+ const gap=t-lastFrame;lastFrame=t
+ if(light||gap<=0||gap>250)return
+ lag+=(gap-lag)*.02
+ if(lag>26){light=true;console.info('DJ LAB：畫面較慢，已自動改用省電畫質')}
+}
+function resetCanvas(){for(const el of [c,$('fan'),$('encore')])el.width=el.width}
 function frame(t){
+ // 先預約下一格：單次繪圖失敗不會讓整個畫面停住
+ requestAnimationFrame(frame)
+ try{paint(t)}catch(e){
+  resetCanvas()
+  if(++drawErrors<=3)console.error('DJ LAB 畫面錯誤，已自動恢復',e)
+ }
+}
+function paint(t){
+ pace(t)
  if(!studio.classList.contains('hidden')){
  draw(t)
  const out=$('result')
  const live=!external&&ctx?.state==='running' && +$('master').value>0
  const audible=live?decks.filter(d=>d.playing&&d.mainLevel>0&&bands.some(k=>d[k]>-24)&&ctx.currentTime>=d.at):[]
  const lead=audible[0]
+ // 沒有播放時人物用 30 fps 就夠
+ if(audible.length||out.open||t-lastFan>=30){
+ lastFan=t
  audience(out.open?$('encore'):$('fan'),out.open?+out.returnValue:!session?.ranked&&audible.length===2?measure().score:null,
  lead?position(lead)*lead.bpm/60:t/500,audible.map(d=>d.i?'B':'A').join(' + '),t)
- if(external&&!out.open){$('heard').textContent='外接 Mixer';$('mood').textContent='外放未知'}
+ }
+ if(external&&!out.open){put('heard','外接 Mixer');put('mood','外放未知')}
  }
  if(t-lastAssessment>=40){assess(t);lastAssessment=t}
- requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
 const actions={};for(const d of decks){let i=d.id;for(const [key,label] of Object.entries({play:'播放 / 暫停',pfl:'內耳監聽 CUE',cue:'CUE 從第一拍播放',pitch:'Pitch 速度',jog:'Jog 微調',volume:'音量',high:'高音 HI',mid:'中音 MID',low:'低音 LOW'}))actions[i+':'+key]='Deck '+i+' · '+label}actions.hp='耳機音量';actions.cross='Crossfader';actions.master='總音量 MASTER';for(const [v,l] of Object.entries(actions)){let o=document.createElement('option');o.value=v;o.textContent=l;$('mapAction').append(o)}
@@ -1195,12 +1229,14 @@ jogDirection.onchange=()=>save('djlab-380-direction',Number(jogDirection.value))
 const pitchDirection=$('pitchDirection')
 pitchDirection.value=read('djlab-pitch-direction',-1)===1?'1':'-1'
 pitchDirection.onchange=()=>{save('djlab-pitch-direction',Number(pitchDirection.value));for(const d of decks){d.pickup=true;d.pendingPitch=null}}
+let shown=null
 let decode380=factory380(),signalCount=0
 let forced=read('djlab-380-port','')
 const active380=p=>!splitRig&&(!forced?is380(p):forced!=='off'&&p.id===forced)
 function midiInfo(title,tip){
- $('midiState').textContent=title
- $('midiHelp').textContent=tip
+ if(shown)shown.info=null
+ put('midiState',title)
+ put('midiHelp',tip)
 }
 function noMidi(){
  midiInfo('此瀏覽器無法使用 Web MIDI','請在 Mac 用 Chrome 或 Edge 直接開啟此網址。Safari 原生不支援 Web MIDI。')
@@ -1247,7 +1283,7 @@ async function connect(){
  init().catch(()=>{$('audioStart').hidden=false})
  try{
   midi=await navigator.requestMIDIAccess({sysex:false})
-  midi.onstatechange=e=>{if(e.port?.type==='input'&&e.port.state==='disconnected'){decode380=factory380();decks.forEach(d=>grab(d,false));cancel();$('midiLog').textContent='輸入已中斷，等待重新連接…'}devices()}
+  midi.onstatechange=e=>{if(e.port?.type==='input'&&e.port.state==='disconnected'){decode380=factory380();decks.forEach(d=>grab(d,false));cancel();if(shown)shown.line=null;put('midiLog','輸入已中斷，等待重新連接…')}devices()}
   devices()
  }catch(e){
   $('devices').textContent='連線失敗 · '+e.name
@@ -1260,6 +1296,12 @@ $('cancelLearn').onclick=()=>{cancel();renderMaps()}
 $('clearMap').onclick=()=>{if(confirm('清除目前配置的所有 MIDI 映射？')){cancel();mappings=[];persist();renderMaps()}}
 changeRig()
 showMidiReady()
+// 控制器每秒可送出數百個訊號，文字合併到每格畫面更新一次；聲音控制仍立即生效
+function showSoon(part){
+ if(!shown){shown={};requestAnimationFrame(()=>{const x=shown;shown=null;if(x?.line!=null)put('midiLog',x.line);if(x?.info)midiInfo(...x.info)})}
+ Object.assign(shown,part)
+}
+const showLine=line=>showSoon({line}),showInfo=(...info)=>showSoon({info})
 function message(e){
  const [status,a=0,b=0]=e.data,type=status&240
  if(![128,144,176,224].includes(type))return
@@ -1271,14 +1313,15 @@ function message(e){
  const key=portName(port)+' / '+code,legacy=(port.name||'MIDI')+' / '+code
  const unique=inputs().filter(p=>p.name===port.name).length===1
  const matches=m=>sameInput(m,port.id,code,legacy,unique)
- $('midiLog').textContent=portName(port)+' | HEX '+[...e.data].map(x=>x.toString(16).padStart(2,'0')).join(' ')+' | 值 '+raw.toFixed(3)
+ let line=portName(port)+' | HEX '+[...e.data].map(x=>x.toString(16).padStart(2,'0')).join(' ')+' | 值 '+raw.toFixed(3)
  const mapped=mappings.filter(m=>matches(m)&&accepts(splitRig,ports,m.action,port.id))
  if(!mapped.length&&preset&&!mappings.some(m=>m.action===preset.action&&(!m.port||m.port===port.id)))mapped.push(preset)
  const description=mapped.map(m=>actions[m.action]||m.action[0]+' 軌壓盤').join(' / ')
- $('midiLog').textContent+=' · '+(description||'尚未配對')
+ line+=' · '+(description||'尚未配對')
+ showLine(line)
  ++signalCount
  if(!learning&&!$('midi').classList.contains('hidden'))for(const m of mapped)showSignal(m,raw)
- if(!learning&&!calibrating)midiInfo(description?'收到：'+description:'收到訊號，但還沒配對',description?'訊號正常。回「對拍挑戰」就能開始練習。':'在圖上點你要的功能，再動一次剛才的控制項。')
+ if(!learning&&!calibrating)showInfo(description?'收到：'+description:'收到訊號，但還沒配對',description?'訊號正常。回「對拍挑戰」就能開始練習。':'在圖上點你要的功能，再動一次剛才的控制項。')
  if(preset?.action.endsWith(':touch')&&mapped.includes(preset)){
   const d=decks.find(d=>d.id===preset.action[0]),on=type===144&&b>0
   if(!on||(!learning&&!calibrating))grab(d,on)
@@ -1327,7 +1370,8 @@ let [id,act]=m.action.split(':'),d=decks.find(x=>x.id===id);let delta=m.mode==='
  const direction=active380(port)||is380(port)?Number(jogDirection.value):1
  const signed=steps*direction
  if(signed){
-  $('midiLog').textContent+=' · '+(signed>0?'前進':'後退')+(d.held?'（壓盤）':'（外圈）')
+  line+=' · '+(signed>0?'前進':'後退')+(d.held?'（壓盤）':'（外圈）')
+  showLine(line)
   moveJog(d,signed,(relative?1:80)*(m.speed||1))
  }
 }else if(act==='pitch'){

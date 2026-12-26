@@ -10,9 +10,9 @@ export function getPart(ctx,id,part){
  const path=pathFor(id,part)
  if(cache.has(path))return cache.get(path)
  const job=(async()=>{
-  const res=await fetch(path)
+  const res=await fetch(path,{signal:AbortSignal.timeout(20000)}).catch(e=>{throw e.name==='TimeoutError'?Error('歌曲下載太久，請檢查網路後再試。'):e})
   if(!res.ok)throw Error('無法載入 '+titles[id][1])
-  const buffer=await ctx.decodeAudioData(await res.arrayBuffer())
+  const buffer=await ctx.decodeAudioData(await res.arrayBuffer().catch(()=>{throw Error('歌曲下載太久，請檢查網路後再試。')}))
   if(Math.abs(buffer.duration-32*60/124)>.12)throw Error('音軌長度錯誤')
   return buffer
  })()
