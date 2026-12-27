@@ -4,7 +4,13 @@ export const titles=[
  ['red','Red Lights'],['west','Keep Driving West'],['skate','Wheels of Light'],
  ['blue','Under the Blue'],['roof','Up on the Roof'],['mars','Last Train to Mars'],['vinyl','Spin It Back']
 ]
-export const pathFor=(id,part)=>new URL('tracks/'+titles[id][0]+'-'+part+'.mp3',import.meta.url).href
+const moduleURL=new URL(import.meta.url)
+export const pathFor=(id,part)=>{
+ const url=new URL('tracks/'+titles[id][0]+'-'+part+'.mp3',moduleURL)
+ const version=moduleURL.searchParams.get('v')
+ if(version)url.searchParams.set('v',version)
+ return url.href
+}
 const cache=new Map()
 export function getPart(ctx,id,part){
  const path=pathFor(id,part)
@@ -31,13 +37,18 @@ export function printAtTempo(ctx,src,bpm){
  // Some decoders expose encoder padding. Trim only when a full MP3 frame of excess is present.
  const padding=src.length-frames
  const start=padding>1000*src.sampleRate/44100?Math.min(padding,Math.round(1105*src.sampleRate/44100)):0
- const ratio=(start?frames:src.length)/length
+ const count=start?frames:src.length,ratio=count/length
  for(let channel=0;channel<src.numberOfChannels;channel++){
   const x=src.getChannelData(channel),y=out.getChannelData(channel)
   for(let i=0;i<length;i++){
    const p=i*ratio+start,k=Math.floor(p),f=p-k
-   y[i]=x[k]*(1-f)+(x[k+1]||0)*f
+   const next=k+1>=start+count?start:k+1
+   y[i]=x[k]*(1-f)+(x[next]||0)*f
   }
+  // Smooth residual MP3 edge error over the last 2 ms without shifting beat one.
+  const span=Math.min(length-1,Math.round(ctx.sampleRate*.002))
+  const jump=y[0]-y[length-1]
+  for(let j=0;j<span;j++)y[length-1-j]+=jump*.5*(1+Math.cos(Math.PI*j/span))
  }
  return out
 }

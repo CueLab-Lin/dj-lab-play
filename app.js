@@ -1,12 +1,12 @@
-import {factory380,is380,presets380} from './vci380.js?v=1.1.2'
-import {stage} from './stage.js?v=1.1.2'
-import {roles,roleOf,accepts,normalize,sameInput,externalBus} from './rig.js?v=1.1.2'
+import {factory380,is380,presets380} from './vci380.js?v=1.1.3'
+import {stage} from './stage.js?v=1.1.3'
+import {roles,roleOf,accepts,normalize,sameInput,externalBus} from './rig.js?v=1.1.3'
 'use strict';
-import {createEQ,eqValue,eqFraction} from './eq.js?v=1.1.2'
-import {audience} from './audience.js?v=1.1.2'
-import {render,roll} from './patterns.js?v=1.1.2'
-import {titles,pathFor,prepareParts,printAtTempo} from './records.js?v=1.1.2'
-import {songs,draw as drawSongs} from './songs.js?v=1.1.2'
+import {createEQ,eqValue,eqFraction} from './eq.js?v=1.1.3'
+import {audience} from './audience.js?v=1.1.3'
+import {render,roll} from './patterns.js?v=1.1.3'
+import {titles,pathFor,prepareParts,printAtTempo} from './records.js?v=1.1.3'
+import {songs,draw as drawSongs} from './songs.js?v=1.1.3'
 let playlist=read('djlab-shuffle-v1',null)??{}
 const $=id=>document.getElementById(id), clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), mod=(x,n)=>((x%n)+n)%n;
 function read(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}}

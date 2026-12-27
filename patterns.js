@@ -1,4 +1,4 @@
-import {songs,phrase} from './songs.js?v=1.1.2'
+import {songs,phrase} from './songs.js?v=1.1.3'
 const chords=[
  [38,53,57,60,64],[34,53,57,60,62],[41,52,57,60,67],
  [36,52,55,57,62],[33,52,55,60,64],[31,53,58,62,69]
