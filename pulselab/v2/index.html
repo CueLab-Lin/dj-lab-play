@@ -73,7 +73,16 @@ label{display:flex;align-items:center;gap:10px;font-weight:700;min-height:44px}
 input[type=range]{width:min(260px,50vw);accent-color:var(--hot);height:44px}
 input[type=checkbox]{width:24px;height:24px;accent-color:var(--hot)}
 #app.demo #coach{font-size:20px;padding:5px 16px}
-#build .slot{min-width:118px;margin-bottom:5px;padding:3px 10px 4px;border-right:5px solid #fff3;background:#0005;border-radius:6px 0 0 6px;color:#fff9;line-height:1.3}#build .got{border-color:var(--c);color:var(--ink);font-weight:900;font-size:17px}#build small{display:block;font-size:12px;font-weight:700;opacity:.75}#build b{display:inline-block;margin-top:2px;padding:4px 10px;border-radius:6px;background:var(--gold);color:#171314;font-weight:900;font-size:17px}.card.duo{background:#ffd23f;outline:4px solid #fff;outline-offset:3px}.card.big{grid-column:1/-1;font-size:20px}.card.big b{font-size:44px}.card.duo i{background:#171314;color:#ffd23f}@media(max-width:640px){#build .slot{min-width:84px;padding:2px 7px;margin-bottom:3px}#build .got{font-size:14px}#build b{font-size:14px}}
+#build .slot{min-width:118px;margin-bottom:5px;padding:3px 10px 4px;border-right:5px solid #fff3;background:#0005;border-radius:6px 0 0 6px;color:#fff9;line-height:1.3}#build .got{border-color:var(--c);color:var(--ink);font-weight:900;font-size:17px}#build small{display:block;font-size:12px;font-weight:700;opacity:.75}#build b{display:inline-block;margin-top:2px;padding:4px 10px;border-radius:6px;background:var(--gold);color:#171314;font-weight:900;font-size:17px}.card.duo{background:#ffd23f;outline:4px solid #fff;outline-offset:3px}.card.big,.card.big:hover,.card.big.sel{grid-column:1/-1;font-size:19px;background:#171314;color:var(--ink);outline:4px solid var(--gold);transform:none;grid-template:repeat(5,auto)/minmax(0,1.15fr) minmax(0,1fr);gap:4px 26px;align-content:center;padding:16px 24px}
+.card.big b{font-size:40px;color:var(--gold);align-self:end}.card.big strong{font-weight:900;font-size:25px;line-height:1.3;color:#fff4d8}.card.big em{border-color:#fff3;font-size:15px}.card.big u{text-decoration:none;font-weight:900;font-size:16px;color:var(--gold);animation:fin .1s .9s both}
+.fuse{grid-row:1/6;grid-column:1;width:100%;max-height:270px;align-self:center;overflow:visible}.fuse .hl{color:#56e6ce;animation:hl .18s cubic-bezier(.5,0,.9,.6) both}.fuse .hr{color:#b997ff;animation:hr .18s cubic-bezier(.5,0,.9,.6) both}.fuse .hole{fill:#0c0a0b}.fuse .cut{fill:none;stroke:#0c0a0b;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.fuse .disc{animation:snap .14s .18s ease-out both}.fuse .snap{font:900 23px "Noto Sans TC","PingFang TC",sans-serif;fill:#fff4d8;stroke:#0c0a0b;stroke-width:6;paint-order:stroke;text-anchor:middle;animation:pop .14s .18s ease-out both}
+.fuse .shield,.fuse .lay{animation:pop .1s .32s both}.fuse .fly{fill:none;stroke:#ffd23f;stroke-width:6;stroke-dasharray:1;animation:fly .2s .42s linear both}.fuse .gold{animation:pop .1s both}.fuse .g0{animation-delay:.6s}.fuse .g1{animation-delay:.7s}.fuse .g2{animation-delay:.8s}
+.fuse .turn{fill:none;stroke:#fff4d8;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;animation:fin .1s .32s both}.fuse .needle{animation:sweep .48s .42s linear both}.fuse .keep{animation:keep .16s both}.fuse .blast{animation:blast .24s both}.fuse .b0{animation-delay:.53s}.fuse .b1{animation-delay:.68s}
+.still.fuse *,.card.still u{animation-duration:0s!important;animation-delay:0s!important}#build .lit{animation:lit .5s 6 alternate}
+@keyframes hl{from{transform:translateX(-70px);opacity:0}}@keyframes hr{from{transform:translateX(70px);opacity:0}}@keyframes snap{40%{transform:scale(1.08,.94)}}@keyframes pop{from{transform:scale(0);opacity:0}70%{transform:scale(1.25)}}@keyframes fly{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes fin{from{opacity:0}}@keyframes sweep{from{transform:rotate(10deg);opacity:0}5%{opacity:1}to{transform:rotate(-200deg)}}@keyframes keep{50%{transform:scale(1.5)}}@keyframes blast{from{transform:scale(.3);opacity:1}to{transform:scale(1.3);opacity:0}}@keyframes lit{to{background:#fff;box-shadow:0 0 0 4px var(--gold)}}
+@media(max-width:640px){.card.big,.card.big:hover,.card.big.sel{grid-template:none;padding:14px 16px}.fuse{grid-row:auto;max-height:230px}.card.big b{font-size:32px}.card.big strong{font-size:21px}}
+.card.duo i{background:#171314;color:#ffd23f}@media(max-width:640px){#build .slot{min-width:84px;padding:2px 7px;margin-bottom:3px}#build .got{font-size:14px}#build b{font-size:14px}}
 #midiMsg{font-weight:700}
 @media(max-width:640px){
  #pads{gap:8px;padding:4px 6px 10px}#pads div{gap:4px}.pad{height:74px;font-size:13px}
@@ -223,8 +232,8 @@ const SK={
  replay:{s:'C',by:'wave',n:'回放',d:'右手打在空白的地方，下一圈那裡會長出金色。自己排自己的譜。',u:'長出來的金色傷害加倍。'},
  rewind:{s:'D',by:'wave',n:'倒帶',d:'Drop 多一小節：指針倒著轉，把你剛才打的全部再打一次。',u:'倒帶的傷害加倍。'}};
 const DUO={
- pong:{n:'乒乓連打',a:'bounce',b:'chain',d:'反彈出去的金色，可以一路連打整整一圈。'},
- back:{n:'倒轉地雷陣',a:'mine',b:'rewind',d:'倒帶時，指針掃到的地雷全部爆炸，而且地雷會留下來。'}};
+ pong:{n:'乒乓連打',a:'bounce',b:'chain',say:'左擋紅 → 右追金',d:'反彈出去的金色，可以一路連打整整一圈。'},
+ back:{n:'倒轉地雷陣',a:'mine',b:'rewind',d:'倒帶時，指針掃到的地雷全部爆炸，而且地雷會留下來。',say:'先埋雷 → 放 DROP → 雷還在'}};
 const KITS=[
  {n:'鼓手',st:'drum',ab:'combo',mod:'guard',pad:0,d:RULE.drum.d,m:'開場能力：鼓點連爆'},
  {n:'獨奏家',st:'wave',ab:'echo',mod:'roll',pad:4,d:RULE.wave.d,m:'開場能力：回聲'},
@@ -586,7 +595,7 @@ function press(pad,ms,vel=1,bot){
  if(demo&&!bot&&!pickOpen){demoEnd();return}
  helds[pad]=performance.now()+110;
  if(!G||paused)return;
- if(pickOpen){if(pad<offers.length&&performance.now()>pickOpen)choose(pad);return}
+ if(pickOpen){if(offers.length==1)pad=0;if(pad<offers.length&&performance.now()>pickOpen)choose(pad);return}
  if(!$('end').hidden&&performance.now()<endLock)return;
  const p=posAt(ms),ch=pad==0?0:pad==7?1:-1;
  if(ch>=0){down[ch]=ms;if(Math.abs(down[0]-down[1])<70)dropGo(bot)}
@@ -729,16 +738,27 @@ function boot(mode){unDemo();
 // 所有選擇都走這裡，所以全程可以用 PAD 操作
 function ask(title,items,cb,{text='',map=false,wait=700,pads=0}={}){$('cards').className=pads?'eight':'';
  offers=items;onPick=cb;$('pickT').textContent=title;$('pickP').textContent=text;$('pickP').hidden=!text;$('mapBox').innerHTML=map?drawMap():'';
- $('cards').innerHTML=items.map((a,i)=>`<button class="card ${a.cls||''}"${a.off?' disabled':''}${a.c?` style="border-bottom:6px solid ${a.c}"`:''}><kbd>${KEYS[i]}</kbd>${a.tag?`<i>${a.tag}</i>`:''}<b>${a.n}</b><span>${a.d}</span>${a.m?`<em>${a.m}</em>`:''}</button>`).join('');
+ $('cards').innerHTML=items.map((a,i)=>`<button class="card ${a.cls||''}"${a.off?' disabled':''}${a.c?` style="border-bottom:6px solid ${a.c}"`:''}>${a.art||`<kbd>${KEYS[i]}</kbd>`}${a.tag?`<i>${a.tag}</i>`:''}<b>${a.n}</b>${a.say?`<strong>${a.say}</strong>`:''}<span>${a.d}</span>${a.m?`<em>${a.m}</em>`:''}${a.go?'<u>按任一顆 PAD 繼續</u>':''}</button>`).join('');
  [...$('cards').children].forEach((b,i)=>b.onclick=()=>choose(i));$('pick').hidden=false;pickOpen=performance.now()+wait;build();mark1(navHint()?navItems()[0]:null)}
 function choose(i){if(!pickOpen||offers[i].off)return;const o=offers[i],f=onPick;pickOpen=0;mark1(null);$('pick').hidden=true;document.activeElement?.blur();f(o,i);build()}
-const build=()=>{padTags();$('build').innerHTML=G&&run&&!demo?Object.keys(SLOT).map(z=>{const x=G.sl[z];return`<div class="slot${x?' got':''}"${x?` style="--c:${hue(x.id)}"`:''}><small>${SLOT[z]}</small>${x?SK[x.id].n+lvl(x.id):'空'}</div>`}).join('')+G.duos.map(d=>`<b>${DUO[d].n}</b>`).join(''):''};
+const build=()=>{padTags();if(run?.lit&&!pickOpen){const q=run;setTimeout(()=>q.lit='',3000)}$('build').innerHTML=G&&run&&!demo?Object.keys(SLOT).map(z=>{const x=G.sl[z];return`<div class="slot${x?' got':''}"${x?` style="--c:${hue(x.id)}"`:''}><small>${SLOT[z]}</small>${x?SK[x.id].n+lvl(x.id):'空'}</div>`}).join('')+G.duos.map(d=>`<b class="${run.lit==d&&!pickOpen?'lit':''}">${DUO[d].n}</b>`).join(''):''};
 function ability(title,rare,text){const o=G.cards(rare).map(card),full=Object.keys(G.sl).length>3&&!o.some(x=>x.up||x.cls);if(full||o.length<3)o[Math.min(2,o.length)]={n:'休息一下',d:'不換能力，回復 25 點血量。',rest:1};
  ask(title,o,a=>{if(a.rest)G.heal(25);else got(a.id,a.lv);route()},{text})}
 function padTags(){padEl.forEach((b,i)=>{b.lastElementChild.textContent=G&&G.mod[i]?MOD[G.mod[i]].n:''})}
 const TXT={rest:['錄音室','休息回復血量，或把一個能力升級。'],event:['奇遇','不知道會遇到什麼，沒有戰鬥。']};
-function fused(){const t=ac.currentTime;[0,3,7,12,15,19].forEach((k,n)=>bell(69+k,t+n*.07,.6,.13));osc('sine',120,t,.7,.6,34)}
-function route(){save1();if(run.duoNew){const d=DUO[run.duoNew];fused();ask('合體！',[{n:d.n,d:d.d,tag:'合體技',m:`${SK[d.a].n}＋${SK[d.b].n}，下一戰就能用`,cls:'duo big'}],()=>{run.duoNew=0;route()},{wait:900});return}const nx=reach(run.map,run.layer,run.lane);
+// 合體畫面（GPT 設計）：0–180 毫秒兩張半圓黑膠滑入，180–320 扣合，320–900 示範一次打法。最後一格留到玩家按繼續
+const ICON={
+ bounce:'<path d="M-15-15 0-20 15-15V2Q12 14 0 20-12 14-15 2Z"/><path d="M-6 0H7M2-6 8 0 2 6" class="cut"/>',
+ chain:'<g fill="none" stroke="currentColor" stroke-width="6"><circle cx="-9" r="9"/><circle cx="9" r="9"/></g>',
+ mine:'<path d="M0-20 5-11 14-14 11-5 20 0 11 5 14 14 5 11 0 20-5 11-14 14-11 5-20 0-11-5-14-14-5-11Z"/><circle r="5" class="hole"/>',
+ rewind:'<path d="M0-14V14L-19 0ZM19-14V14L0 0Z"/>'};
+const half=(id,side)=>`<g class="half ${side<0?'hl':'hr'}"><path d="M0-108A108 108 0 0 ${side<0?0:1} 0 108Z" fill="#0c0a0b" stroke="currentColor" stroke-width="4"/>${[92,78,64].map(q=>`<path d="M0-${q}A${q} ${q} 0 0 ${side<0?0:1} 0 ${q}" fill="none" stroke="#fff" stroke-opacity=".13"/>`).join('')}<g transform="translate(${side*43} 20) scale(.95)" fill="currentColor">${ICON[id]}</g></g>`;
+const SHOWN={
+ pong:'<path class="fly" pathLength="1" d="M-86 0Q0-150 86 0"/><g transform="translate(-86 0)"><g class="shield"><path d="M-13-13 0-18 13-13V2Q10 13 0 18-10 13-13 2Z" fill="#ff4538" stroke="#fff" stroke-width="3"/></g></g>'+[[86,0],[66,55],[22,83]].map(([x,y],k)=>`<g transform="translate(${x} ${y})"><circle class="gold g${k}" r="${k?12:15}" fill="#ffd23f" stroke="#fff" stroke-width="3"/></g>`).join(''),
+ back:'<path class="turn" d="M50 70A86 86 0 0 1-50 70M-50 70l20-1M-50 70l8 18"/>'+[[61,-61],[-61,-61]].map(([x,y],k)=>`<g transform="translate(${x} ${y})"><g class="lay"><circle class="blast b${k}" r="26" fill="none" stroke="#ffb02e" stroke-width="6"/><g class="keep b${k}" fill="#ff4538" stroke="#fff" stroke-width="2"><path d="M0-18 4-10 13-13 10-4 18 0 10 4 13 13 4 10 0 18-4 10-13 13-10 4-18 0-10-4-13-13-4-10Z"/><circle r="4.5" fill="#fff4d8"/></g></g></g>`).join('')+'<line class="needle" x1="72" x2="106" stroke="#fff4d8" stroke-width="6" stroke-linecap="round"/>'};
+function fuseArt(id){const d=DUO[id];return`<svg class="fuse${cfg.calm?' still':''}" viewBox="-130 -114 260 228" role="img" aria-label="${SK[d.a].n}＋${SK[d.b].n}，${d.say}"><g class="disc">${half(d.a,-1)}${half(d.b,1)}</g>${SHOWN[id]}<text class="snap" y="-20">合體！</text></svg>`}
+function fused(){const t=ac.currentTime+(cfg.calm?0:.18);[0,3,7,12,15,19].forEach((k,n)=>bell(69+k,t+n*.07,.6,.13));osc('sine',120,t,.7,.6,34)}
+function route(){save1();if(run.duoNew&&!G.duo(run.duoNew))run.duoNew=0;if(run.duoNew){const d=DUO[run.duoNew];fused();ask('湊齊了！',[{n:d.n,d:d.d,art:fuseArt(run.duoNew),say:d.say,m:`${SK[d.a].n}＋${SK[d.b].n}，下一戰就能用`,go:1,cls:'duo big'+(cfg.calm?' still':'')}],()=>{run.lit=run.duoNew;run.duoNew=0;route()},{wait:900});return}const nx=reach(run.map,run.layer,run.lane);
  ask(run.layer<0?'出發':'選下一站',nx.map(l=>{const n=run.map[run.layer+1][l],f=n.foe&&FOES[n.foe];return{lane:l,n:f?f.n:TXT[n.k][0],d:f?f.d+(n.elite?' 更耐打，但打贏的能力直接是 2 級。':''):TXT[n.k][1],tag:n.k=='rest'||n.k=='event'?'':KIND[n.k]}}),o=>go(o.lane),{map:true,text:`血量 ${Math.ceil(G.stab)}，已走 ${run.layer+1} 站，共 ${run.map.length} 站`})}
 function go(lane){run.lane=lane;run.layer++;opened();const n=run.map[run.layer][lane];const act0=G.act;G.act=run.layer>3||run.map.length<7&&run.layer==3?1:0;style(run.style);
  if(n.k=='rest'){const up=Object.values(G.sl).filter(x=>x.lv<2).map(x=>x.id);
@@ -764,7 +784,7 @@ function drawMap(){const X=l=>60+l*(678/(run.map.length-1)),Y=k=>32+k*52,C={figh
 const save1=()=>{try{localStorage.setItem('pl-run2',JSON.stringify({v:2,run,mode:cfg.mode,sl:G.sl,duos:G.duos,stab:G.stab,gauge:G.gauge,stat:G.stat,tr:G.tr}))}catch{}ui()},
  wipe=()=>{try{localStorage.removeItem('pl-run2')}catch{}ui()},
  load1=()=>{try{const d=JSON.parse(localStorage.getItem('pl-run2'));return d&&d.v==2&&MODES[d.mode]?d:null}catch{return null}};
-function resumeRun(){const d=load1();if(!d)return;cfg.mode=d.mode;save();boot(d.mode);run=d.run;motif=run.motif||newMotif();style(run.style);G.kit=SKIN[run.style]?run.style:null;run.skill??=Math.min(5,run.layer+2);G.sl=d.sl;G.fuse();G.stab=d.stab;G.gauge=d.gauge;G.stat=d.stat;opened();G.tr=d.tr.map(r=>r.map(n=>n&&{...n,from:0,last:-1}));route()}
+function resumeRun(){const d=load1();if(!d)return;cfg.mode=d.mode;save();boot(d.mode);run=d.run;run.duoNew=0;motif=run.motif||newMotif();style(run.style);G.kit=SKIN[run.style]?run.style:null;run.skill??=Math.min(5,run.layer+2);G.sl=d.sl;G.fuse();G.stab=d.stab;G.gauge=d.gauge;G.stat=d.stat;opened();G.tr=d.tr.map(r=>r.map(n=>n&&{...n,from:0,last:-1}));route()}
 function pause(p){if(!G)return;paused=p;$('menu').hidden=!p;if(p){ac.suspend();advice()}else ac.resume().then(()=>{off=null;sync()})}
 const mean=()=>errs.length<12?null:Math.round([...errs].sort((a,b)=>a-b)[errs.length>>1]/2)*2;
 function advice(){const m=mean();$('avg').textContent=m===null?'打 12 下以上，這裡會依你的手感建議校正值。':`你最近的打擊時間偏差約 ${m} 毫秒（正值代表偏晚）。`;$('apply').hidden=m===null||Math.abs(m-cfg.ofs)<8}
