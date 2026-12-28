@@ -252,9 +252,19 @@ function makeMap(rng,short){
   mk(['fight','fight','event'],f2,9.6),mk(['fight','elite','rest'],f2,12.5),[null,{k:'boss',foe:'king',hp:1},null]]}
 function reach(map,layer,lane){const n=map[layer+1];return n?[0,1,2].filter(l=>n[l]&&(layer<0||n.filter(Boolean).length==1||map[layer].filter(Boolean).length==1||Math.abs(l-lane)<=1)):[]}
 const SOLO={atk:new Map,gold:new Set([0,2,4,6,8,10,12,14]),lane:new Map,glane:new Map,solo:1};
+// 押節奏：DROP 集滿後的一小節，打出來的節奏會變成下一小節的紅色。全擋住就在 DROP 加演。設成 0 就整個關掉
+const STAKE=1;
 class Battle{
+ bid0(){this.bid=null;this.staked=false;this.enc=null;this.hist=[]}
+ // 對決和吸收反擊的小節不出題
+ clear(b){return!(this.foe.duel&&b%8>5)&&this.K.solo!=b}
+ bidTake(){const B=this.bid,S=(B.b+this.startBar)*16,h=this.hist.filter(x=>x.s>=S&&x.s<S+16),pick=l=>l.reduce((a,x)=>a.some(y=>y.i==x.s%16)?a:[...a,{i:x.s%16,pad:x.pad}],[]),all=pick(h).slice(0,8),ask=pick([...h.filter(x=>x.own),...h.filter(x=>!x.own)]).slice(0,3);
+  const p=(B.b+1)%this.per==0?this.nextPat:this.pat,atk=new Map(ask.map(x=>[x.i,1]));B.all=all;B.ask=ask;B.pat={atk,gold:new Set([...p.gold].filter(i=>!atk.has(i))),lane:new Map(ask.map(x=>[x.i,[x.pad&3]])),glane:new Map([...p.glane].filter(([i])=>!atk.has(i))),exam:1}}
+ bidBar(s){const b=s/16-this.startBar,B=this.bid;if(B&&B.phase=='offer'&&b==B.b+1){if(B.ask.length<2){this.bid=null;this.emit('bidNone')}else{B.phase='exam';B.ok=B.miss=0;this.staked=true;this.emit('bidGo',{n:B.ask.length});return}}
+  if(this.stake&&!this.drop&&!this.bid&&!this.staked&&this.gauge>=100&&b>=0&&this.clear(b)&&this.clear(b+1)){this.bid={phase:'offer',b,ask:[],all:[]};this.bidTake();this.emit('bid')}}
+ bidEnd(a,ok){const B=this.bid;if(!a.exam||!B||B.phase!='exam')return;ok?B.ok++:B.miss++;if(B.ok+B.miss<B.ask.length)return;this.bid=null;if(!B.miss)this.enc=B.all;this.emit(B.miss?'bidLose':'bidWin',{n:B.all.length})}
  constructor(mode,rng=Math.random){
-  this.m=MODES[mode];this.sd=60/this.m.bpm/4;this.rng=rng;this.ab=new Map;this.mod=Array(8).fill(null);this.mc=Array(8).fill(0);this.rl=PADS.map(()=>({s:-99,n:0}));this.open=Array(8).fill(true);this.win={perfect:this.m.perfect,good:this.m.good};this.goldHit=new Set;this.live=new Set;this.skill=5;this.s0=null;this.lastL={s:-99,p:-1};this.quake=0;this.eat=null;this.lock=-1;this.duel=null;this.foe=FOES.noise;this.fights=0;this.hpK=1;this.act=0;this.ev=[];this.kit=null;this.K=this.k0();this.sl={};this.duos=[];this.fx0();
+  this.m=MODES[mode];this.sd=60/this.m.bpm/4;this.rng=rng;this.ab=new Map;this.mod=Array(8).fill(null);this.mc=Array(8).fill(0);this.rl=PADS.map(()=>({s:-99,n:0}));this.open=Array(8).fill(true);this.win={perfect:this.m.perfect,good:this.m.good};this.goldHit=new Set;this.live=new Set;this.skill=5;this.s0=null;this.lastL={s:-99,p:-1};this.quake=0;this.eat=null;this.lock=-1;this.duel=null;this.foe=FOES.noise;this.fights=0;this.hpK=1;this.act=0;this.ev=[];this.kit=null;this.K=this.k0();this.sl={};this.duos=[];this.fx0();this.bid0();this.stake=!!STAKE&&mode!='easy';
   this.tr=PADS.map(()=>Array(16).fill(null));this.noise=Array(16).fill(null);
   this.stab=100;this.charge=0;this.gauge=0;this.streak=0;this.level=0;this.bad=0;this.pStreak=0;this.missRow=0;
   this.state='jam';this.next=0;this.drop=null;this.pend=[];this.left=new Map;this.echo=[];
@@ -275,7 +285,7 @@ class Battle{
   for(const d of Object.values(DUO))if(!this.on(d.a)!=!this.on(d.b))bag.forEach(x=>{if((x.id==d.a||x.id==d.b)&&!x.up)x.w*=6});
   while(out.length<n&&bag.length){let q=this.rng()*bag.reduce((a,b)=>a+b.w,0),i=0;while(i<bag.length-1&&(q-=bag[i].w)>0)i++;out.push(bag.splice(i,1)[0])}return out}
  // 這個紅色會不會被地雷炸掉：一圈有上限，先到先炸
- willMine(s){const l=this.on('mine');if(!l)return false;const i=s%16,b=this.barOf(s),mk=this.marks(s);if(!mk||mk.keys||!mk.atk.has(i))return false;const has=j=>{for(let p=0;p<8;p++){const n=this.tr[p][j];if(n&&n.from<=b*16+j)return true}return false};if(!has(i))return false;let left=l+1-(this.mb.b==b?this.mb.n:0);for(const j of[...mk.atk.keys()].sort((a,b)=>a-b)){if(b*16+j<this.next-1||!has(j))continue;if(j==i)return left>0;left--}return false}
+ willMine(s){const l=this.on('mine');if(!l)return false;const i=s%16,b=this.barOf(s),mk=this.marks(s);if(!mk||mk.keys||mk.exam||!mk.atk.has(i))return false;const has=j=>{for(let p=0;p<8;p++){const n=this.tr[p][j];if(n&&n.from<=b*16+j)return true}return false};if(!has(i))return false;let left=l+1-(this.mb.b==b?this.mb.n:0);for(const j of[...mk.atk.keys()].sort((a,b)=>a-b)){if(b*16+j<this.next-1||!has(j))continue;if(j==i)return left>0;left--}return false}
  need(){const l=this.on('absorb');return l?l>1?3:5:0}
  grow(s,o){if(s%this.m.q||this.state!='fight')return;const x=this.xg.get(s);if(!x||(o.c||0)>(x.c||0)){this.xg.set(s,o);this.xv++}}
  emit(t,o={}){this.ev.push({t,...o})}
@@ -289,7 +299,7 @@ class Battle{
   const a=ABIL.filter(x=>this.has(x.id)<2),r=[];while(r.length<3&&a.length){const x=a.splice(this.rng()*a.length|0,1)[0],h=this.has(x.id);r.push({id:x.id,m:x.m,n:x.n,up:h>0,lv:h||!rare?1:2,d:h?'升級：'+x.u:rare?x.d+x.u:x.d})}return r}
  begin(pos,node){const f=this.foe=FOES[node.foe];this.node=node;this.elite=!!node.elite;this.hp=this.hpMax=Math.round(f.hp*node.hp*this.m.hp);
   this.startBar=Math.ceil(pos/16+.25);this.state='fight';this.pat=null;this.nextPat=this.makePat(0);this.per=f.per||4;
-  this.pend=[];this.left.clear();this.drop=null;this.quake=0;this.eat=null;this.lock=-1;this.duel=null;this.missRow=0;this.fx0();this.K={...this.k0(),n:this.K.n};this.fights++;this.s0={...this.stat};this.emit('foe',{foe:f})}
+  this.pend=[];this.left.clear();this.drop=null;this.quake=0;this.eat=null;this.lock=-1;this.duel=null;this.missRow=0;this.fx0();this.bid0();this.K={...this.k0(),n:this.K.n};this.fights++;this.s0={...this.stat};this.emit('foe',{foe:f})}
  pickKit(k){this.kit=k.st;this.gain(k.ab);this.mod[this.open[k.pad]?k.pad:k.pad<4?3:4]=k.mod;if(k.stab)this.stab=k.stab}
  offerMod(){const m=MODS[this.rng()*MODS.length|0];return{mod:m.id,n:m.n,d:m.d}}
  fits(id,p){const a=MOD[id].at;if(!this.open[p])return false;return!a||(a==1)==(p<4)}
@@ -315,6 +325,7 @@ class Battle{
   const gold=new Set(this.stolen?[]:p.gold);if(x)this.xg.forEach((_,k)=>k>=b&&k<b+16&&gold.add(k-b));return keep({...p,gold,glane:this.stolen?new Map:p.glane})}
  marks0(s){if(this.state!='fight')return null;const b=this.barOf(s)-this.startBar;if(b<0)return null;
   if(this.duel&&b==this.duel.b)return{atk:new Map,gold:new Set,lane:new Map,glane:new Map};if(this.duel&&b==this.duel.b+1)return this.duel.pat;
+  if(this.bid&&b==this.bid.b+1)return this.bid.pat;
   if(this.K.solo==b)return SOLO;
   return b>0&&b%this.per==0&&s>=this.next?this.nextPat:b==0&&!this.pat?this.nextPat:this.pat}
  quiet(s){return this.drop&&((s>=this.drop.start-4&&s<this.drop.start)||(s>=this.drop.start&&s<this.drop.end))}
@@ -334,7 +345,7 @@ class Battle{
  // 親手（或地雷）擋下紅色
  onBlock(a,mine){if(this.stolen&&--this.stolen==0)this.emit('back');if(a.key!==undefined||mine||this.drop)return;const l=this.on('bounce');
   if(l){const t=[a.s+8];if(l>1)t.push(a.s+12);t.forEach(k=>this.grow(k,{c:0,bounce:1,pong:this.duo('pong')}));this.emit('bounce',{i:a.s%16,to:t.map(k=>k%16)})}
-  if(this.on('absorb')&&this.K.solo<this.barOf(a.s)-this.startBar&&++this.K.n>=this.need()){this.K.n=0;this.K.solo=this.barOf(this.next)-this.startBar+1;while(this.foe.duel&&this.K.solo%8>5)this.K.solo++;this.emit('soloSoon')}}
+  if(this.on('absorb')&&this.K.solo<this.barOf(a.s)-this.startBar&&++this.K.n>=this.need()){this.K.n=0;this.K.solo=this.barOf(this.next)-this.startBar+1;if(this.bid&&this.K.solo==this.bid.b+1)this.K.solo++;while(this.foe.duel&&this.K.solo%8>5)this.K.solo++;this.emit('soloSoon')}}
  rule(pad,s,i){const mk0=this.marks(s);if(pad>3&&this.on('replay')&&mk0&&!mk0.gold.has(i)){this.grow(s+16,{c:0,rep:this.on('replay')});this.emit('seed',{pad,i})}}
  lose(d,why){if(this.state!='fight')return;this.stab=Math.max(0,this.stab-d);this.emit('hurt',{d,why});if(!this.stab){this.state='lose';this.drop=null;this.emit('lose')}}
  voice(pad,s,k,o){ // 一顆音發動攻擊，k 是現場／循環的倍率
@@ -365,6 +376,7 @@ class Battle{
   const lv=n?Math.min(3,n.lv+1):1;
   this.tr[pad][i]={from:s+16,life:this.life(),lv,last:s,drop:!!free};
   this.emit('judge',{g,pad,i,err,lv});
+  if(!jam&&!free&&this.stake){const mk=this.marks(s);this.hist.push({s,pad,own:!(mk&&(pad<4?mk.atk.has(i):mk.gold.has(i)))});if(this.hist.length>60)this.hist.shift();if(this.bid?.phase=='offer')this.bidTake()}
   if(jam)return{g,err};
   this.stat[g]++;this.bad=0;this.streak++;this.stat.maxCombo=Math.max(this.stat.maxCombo,this.streak);
   if(this.streak%10==0&&this.level<4){this.level++;this.emit('level',{level:this.level})}
@@ -378,13 +390,13 @@ class Battle{
   return{g,err}}
  life(){return this.on('mine')?6:3}
  tryDrop(pos){if(this.gauge<100||this.drop||this.state!='fight')return false;
-  let st=(Math.floor(pos/16)+1)*16;if(st-pos<6)st+=16;this.unslow();this.xg.clear();this.xv++;this.drop={start:st,end:st+(this.on('rewind')?32:16),rec:this.on('rewind')?[]:null,total:0,n:0,at:pos};this.pend=[];this.emit('build',this.drop);return true}
+  let st=(Math.floor(pos/16)+1)*16;if(st-pos<6)st+=16;this.unslow();this.xg.clear();this.xv++;this.drop={start:st,end:st+(this.on('rewind')?32:16),rec:this.on('rewind')?[]:null,enc:this.enc,total:0,n:0,at:pos};this.pend=[];this.bid=null;this.enc=null;this.emit('build',this.drop);return true}
  advance(pos){
   while(this.next<=pos){this.step(this.next);this.next++}
   const w=this.win.good/this.sd+.15;
   while(this.pend.length&&pos>=this.pend[0].s+w){const a=this.pend.shift(),L=this.left.get(a.s),gp=L&&[...L].find(p=>this.mod[p]=='guard'),mined=this.boomed.delete(a.s),b=mined?a.need:a.key===undefined?L?.size||0:this.answered(a.s,a.key)?1:0;
-   if(b>=a.need){this.stat.block++;this.onBlock(a,mined);this.missRow=0;this.addGauge(2.2);this.emit('block',{i:a.s%16,pad:L?[...L][0]:a.key});if(this.has('thorn'))this.hurt(this.lv('thorn',22,38)*a.need*this.mult(),{i:a.s%16,pad:0,boom:1});if(a.key!==undefined&&this.duel){this.duel.ok++;this.stat.duel++;this.hurt(this.hpMax*.012,{i:a.s%16,pad:a.key,boom:1});if(this.duel&&this.duel.ok==this.duel.notes.length){this.gauge=Math.min(100,this.gauge+30);this.heal(8);this.emit('duelWin')}}}
-   else{this.stat.hurt++;this.emit('strike',{pad:a.pad,i:a.s%16});this.lose(Math.min(this.m.keys?34:24,this.dmgOf()*a.need*(b?.5:1)+Math.min(6,this.missRow++*2)),'atk')}
+   if(b>=a.need){this.stat.block++;this.onBlock(a,mined);this.bidEnd(a,1);this.missRow=0;this.addGauge(2.2);this.emit('block',{i:a.s%16,pad:L?[...L][0]:a.key});if(this.has('thorn'))this.hurt(this.lv('thorn',22,38)*a.need*this.mult(),{i:a.s%16,pad:0,boom:1});if(a.key!==undefined&&this.duel){this.duel.ok++;this.stat.duel++;this.hurt(this.hpMax*.012,{i:a.s%16,pad:a.key,boom:1});if(this.duel&&this.duel.ok==this.duel.notes.length){this.gauge=Math.min(100,this.gauge+30);this.heal(8);this.emit('duelWin')}}}
+   else{this.stat.hurt++;this.bidEnd(a,0);this.emit('strike',{pad:a.pad,i:a.s%16});this.lose(Math.min(this.m.keys?34:24,this.dmgOf()*(a.exam?1.25:1)*a.need*(b?.5:1)+Math.min(6,this.missRow++*2)),'atk')}
    if(this.state!='fight')break}
  }
  trait(b){const f=this.foe,ok=this.skill>1;
@@ -406,22 +418,23 @@ class Battle{
    if(K.slow&&s>=K.slow)this.unslow();if(K.slowAt>=0&&s>=K.slowAt&&!this.drop){K.slowAt=-1;K.slow=s+32;this.emit('slow',{on:1})}}
   if(i==0){this.left.forEach((_,k)=>k<s-8&&this.left.delete(k));this.live.forEach(k=>k<(s-8)*8&&this.live.delete(k));this.goldHit.forEach(k=>k<s-8&&this.goldHit.delete(k));
    if(f&&s>=this.startBar*16){const b=s/16-this.startBar;this.stat.bars++;if(!this.skill&&b&&b%4==0&&this.stat.block-this.s0.block>=5){this.setSkill(1);this.nextPat=this.makePat(0);this.emit('skill')}
-    if(b%this.per==0){this.pat=this.nextPat;this.nextPat=this.makePat(b/this.per+1);this.emit('pattern')}this.trait(b)}
+    if(b%this.per==0){this.pat=this.nextPat;this.nextPat=this.makePat(b/this.per+1);this.emit('pattern')}this.trait(b);this.bidBar(s)}
    if(f&&this.quake>0&&!this.drop){const q=this.quake;this.quake=0;this.hurt(q,{i:0,pad:0,boom:1});if(this.state!='fight')return}}
   if(f&&this.drop&&s==this.drop.end){const t0=this.drop.total,hits=this.drop.n,fin=t0*Math.min(.6,hits*.03),t=t0+fin;this.stat.maxDrop=Math.max(this.stat.maxDrop,t);
    if(!this.has('after'))this.tr.forEach((r,p)=>this.mod[p]!='ever'&&r.forEach((n,k)=>{if(n&&!n.drop)r[k]=null}));
-   this.tr.forEach(r=>r.forEach(n=>n&&(n.drop=false)));this.drop=null;this.gauge=0;this.emit('dropEnd',{total:t,hits});if(fin>0){this.emit('finale',{d:fin,hits});this.hurt(fin,{volley:1,final:1,i:0});if(this.state!='fight')return}}
+   this.tr.forEach(r=>r.forEach(n=>n&&(n.drop=false)));this.drop=null;this.gauge=0;this.staked=false;this.emit('dropEnd',{total:t,hits});if(fin>0){this.emit('finale',{d:fin,hits});this.hurt(fin,{volley:1,final:1,i:0});if(this.state!='fight')return}}
   if(f&&this.drop&&s>=this.drop.start){
    if(s==this.drop.start){this.stat.drops++;this.emit('drop')}
    const D=this.drop;if(D.rec&&s>=D.start+16){const j=15-i;if(s==D.start+16)this.emit('rewind');let d=0;D.rec.forEach(h=>{if(h.i==j)d+=this.pow(h.pad,h.i,h.lv)*2});if(this.duo('back')){const l=[];for(let p=0;p<8;p++){const n=this.tr[p][j];if(n){l.push([p,j]);d+=this.pow(p,j,n.lv)*4}}if(l.length)this.emit('blast',{pad:0,i:j,list:l,quiet:1})}
     if(d){d*=this.mult()*(this.on('rewind')>1?2:1);D.total+=d;this.hurt(d,{volley:1,i:j,rw:1})}return}
+   const en=D.enc&&D.enc.find(x=>x.i==i);if(en){const d=28*this.mult();D.total+=d;this.emit('encore',en);this.hurt(d,{volley:1,i,soft:1});if(this.state!='fight')return}
    if(i%2==0){let sum=6;for(let p=0;p<8;p++)for(let k=0;k<16;k++){const n=this.tr[p][k];if(n)sum+=this.pow(p,k,n.lv)}
     const d=sum*.4*this.mult(),dr=this.drop;dr.total+=d;this.hurt(d,{volley:1,i})}
    return}
   if(this.quiet(s))return;
   if(f&&this.calling(s)){const n=this.duel.notes.find(x=>x.i==i);if(n)this.emit('call',n);return}
   if(f&&!this.drop){for(const k of this.xg.keys())if(k<s-4){this.xg.delete(k);this.xv++}const mk=this.marks(s);if(mk&&mk.atk.has(i)&&this.willMine(s)){const mb=this.mb,b0=this.barOf(s);if(mb.b!=b0){mb.b=b0;mb.n=0}mb.n++;const l=[0,1,2,3,4,5,6,7].filter(p=>this.tr[p][i]&&this.tr[p][i].from<=s);if(l.length){const p=l[0],n=this.tr[p][i];this.boomed.add(s);this.tr[p][i]=null;this.emit('mine',{pad:p,i});this.hurt((this.pow(p,i,n.lv)*3+16)*this.mult(),{pad:p,i,boom:1});if(this.state!='fight')return}}
-   if(mk&&mk.atk.has(i))this.pend.push({s,need:mk.atk.get(i),key:mk.keys?.get(i),pad:mk.keys?mk.keys.get(i):mk.lane.get(i)[0]})}
+   if(mk&&mk.atk.has(i))this.pend.push({s,exam:mk.exam,need:mk.atk.get(i),key:mk.keys?.get(i),pad:mk.keys?mk.keys.get(i):mk.lane.get(i)[0]})}
   if(!this.on('mine')||!f)for(let p=0;p<8;p++)for(const{n,k,twin}of this.loops(p,s)){
    this.emit('loop',{pad:p,i,lv:n.lv});if(this.state!='fight')continue;
    this.voice(p,s,(this.has('long')>1?.72:.45)*k,{lv:n.lv});this.addGauge(.18);if(!twin&&!this.drop&&this.mod[p]!='ever'&&--n.life<=0)this.tr[p][i]=null}
@@ -578,9 +591,10 @@ function schedule(){
  if(!G||ac.state!='running')return;
  while(t0+sched*G.sd<ac.currentTime+.11){const s=sched++,t=Math.max(ac.currentTime,t0+s*G.sd),i=s%16;
   const d=G.drop;
-  if(d&&s>=d.start&&s<d.end){dropBar(s,t);if(d.rec&&s>=d.start+16)d.rec.forEach(h=>h.i==15-i&&play(h.pad,s,t,.8));continue}
+  if(d&&s>=d.start&&s<d.end){dropBar(s,t);const en=d.enc&&s<d.start+16&&d.enc.find(x=>x.i==i);if(en){play(en.pad,s,t,1,true);bell(chord(s)[0]+60+[0,7,12,3][en.i%4],t,.3,.14)}if(d.rec&&s>=d.start+16)d.rec.forEach(h=>h.i==15-i&&play(h.pad,s,t,.8));continue}
   if(G.quiet(s))continue;pulse(s,t);
   if(G.calling(s)){G.duel.notes.forEach(n=>{if(n.i==i){play(n.pad,s,t,1.1);osc('square',[90,140,320,70][n.pad],t,.16,.16)}});continue}
+  if(G.bid&&G.bid.phase=='exam'&&i%4==0){bus=dry;osc('sine',70,t,.12,.5,40);osc('sine',62,t+G.sd*1.2,.1,.3,38);bus=null}
   if(G.state=='fight'){band(s,t,G.level);layers(s,t)}
   for(let p=0;p<8;p++)for(const l of G.loops(p,s))play(p,s,t,(G.on('mine')&&G.state=='fight'?.3:.62)*l.k);
   const z=G.noise[i];if(z&&z.from<=s)nz(t,.09,.22,'bandpass',900)}
@@ -770,7 +784,7 @@ function go(lane){run.lane=lane;run.layer++;opened();const n=run.map[run.layer][
    ask('升級哪一個？',up.map(id=>card({id,lv:2,up:1})),x=>{got(x.id,2);route()})},{text:`目前血量 ${Math.ceil(G.stab)}`});return}
  if(n.k=='event'){run.ev=((run.ev??Math.random()*3|0)+1)%3;const e=EVENTS[run.ev];ask(e.t,e.o,o=>{const m=o.f();build();if(m=='pick')ability('選一個能力');else if(m)ask(m,[{n:'繼續',d:'前往下一站。'}],route,{wait:500});else route()},{text:e.p});return}
  if(run.layer==run.map.length-1)n.last=1;
- const p=Math.max(0,now());retime(run.bpm=MODES[cfg.mode].bpm+(G.act?10:0)+run.fast);G.begin(p,n);flush();if(cfg.mode=='easy'&&run.up){note(SKILL[run.skill],7000);run.up=false}
+ const p=Math.max(0,now());retime(run.bpm=MODES[cfg.mode].bpm+(G.act?10:0)+run.fast);G.stake=!!STAKE&&(cfg.mode!='easy'||run.layer>3&&run.map.length>6);G.begin(p,n);flush();if(cfg.mode=='easy'&&run.up){note(SKILL[run.skill],7000);run.up=false}
  if(run.tip){const l=noteT>performance.now()&&noteS,g=G,k=G.fights;if(l)setTimeout(()=>G==g&&G.fights==k&&G.state=='fight'&&note(l,6000),8000);note(run.tip,8000);run.tip=''}}
 // 換速度時保持目前的拍子位置，音樂不會跳拍
 function retime(bpm){const T=ac.currentTime,p=(T-t0)/G.sd;G.tempo(bpm);t0=T-p*G.sd}
@@ -816,7 +830,7 @@ const ro=new ResizeObserver(()=>{const d=Math.min(2,devicePixelRatio||1);W=cv.cl
  R=Math.min(W,H)*.455;const o=cv.getBoundingClientRect();padX=padEl.map(b=>{const q=b.getBoundingClientRect();return{x:q.left+q.width/2-o.left,w:q.width}})});ro.observe(cv);
 const lane=p=>R*(p<4?.55:.83),ang=i=>(FD||(G?G.dir:1))*i/16*Math.PI*2-Math.PI/2,pt=(i,r)=>[W/2+Math.cos(ang(i))*r,H/2+Math.sin(ang(i))*r];
 const M=()=>({x:W/2,y:H/2}),BAND=l=>l?[R*.42,R*.68]:[R*.71,R*.96];
-const add=o=>{if(fx.length<240)fx.push({t:performance.now(),...o})},say=(txt,o)=>add({k:'txt',txt,d:700,...o}),big=(txt,col='#ffd23f',s=44,d=1100)=>say(txt,{x:W/2,y:H/2-R*.62,c:col,s,d});
+const add=o=>{if(fx.length<240)fx.push({t:performance.now(),...o})},say=(txt,o)=>add({k:'txt',txt,d:700,...o}),big=(txt,col='#ffd23f',s=44,d=1100)=>{fx=fx.filter(f=>!f.big);say(txt,{big:1,x:W/2,y:H/2-R*.62,c:col,s,d})};
 const burst=(x,y,n,v,z,d)=>{for(let k=0;k<n;k++){const a=Math.random()*6.3,q=v*(.35+Math.random());add({k:'bit',x,y,vx:Math.cos(a)*q,vy:Math.sin(a)*q,c:PADS[k%8].c,d,z})}};
 // 擋下的瞬間：怪物往反方向彈開，唱盤順著撞擊方向頂一下。不等判定時間結束，按下去就有
 let knock={t:-1e9,x:0,y:0,p:1},flat=-1e9,met=-1;
@@ -886,7 +900,22 @@ function overlay(g,pos,ms){if(!G||g.state!='fight')return;
  c.globalAlpha=1}
 let chainN=null;
 const near16=i=>{const n=Math.round(now()),d=((n-i)%16+16)%16;return n-(d>8?d-16:d)};
-function opFx(e){const m=M(),t=ac.currentTime,[r0,x0]=chord(G.next),A=SKIN.drum.c,B=SKIN.wave.c;
+// 押節奏的畫面（GPT 設計）：盤外四條紫刻度逐拍收緊，盤心長出節奏波形；押中後變青綠，跟著 DROP 一拍一拍展開
+const PUR='#B997FF',TEAL='#56E6CE';
+function wave(st,r,col,dash,amp){c.strokeStyle=col;c.lineWidth=Math.max(2.5,R*.013);c.setLineDash(dash?[R*.035,R*.03]:[]);c.beginPath();for(let k=0;k<=160;k++){const a=k/10;let h=0;for(const i of st){const d=Math.abs(((a-i+8)%16+16)%16-8);h+=Math.exp(-d*d*5)}const[x,y]=pt(a,r+amp*Math.min(1.3,h)*(k%2?.55:1));k?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();c.setLineDash([])}
+function bidDraw(g,pos){const B=g.bid,D=g.drop;c.save();
+ if(B){const o=B.phase=='offer',u=o?Math.max(0,Math.min(4,pos/4-(B.b+g.startBar)*4)):4,q=Math.floor(u)+Math.min(1,(u%1)*4),z=1.21-.035*Math.min(4,q);c.strokeStyle=PUR;c.lineCap='round';c.lineWidth=R*.03;for(let k=0;k<4;k++){const a=(k+.5)*Math.PI/2;c.globalAlpha=k<u?1:.45;c.beginPath();c.arc(W/2,H/2,R*z,a-.2,a+.2);c.stroke()}
+  c.globalAlpha=.95;wave(B.all.map(x=>x.i),R*.35,PUR,o,R*.06);if(!o&&B.ok)wave(B.ask.slice(0,B.ok).map(x=>x.i),R*.37,TEAL,0,R*.06)}
+ else if(g.enc&&!D){c.globalAlpha=1;wave(g.enc.map(x=>x.i),R*.35,TEAL,0,R*.06)}
+ else if(D&&D.enc&&pos<D.start+16){const n=pos<D.start?0:(pos/4)%1;c.globalAlpha=pos<D.start?1:1-n*.8;wave(D.enc.map(x=>x.i),R*(.36+.75*n*(2-n)),pos<D.start?TEAL:'#fff',0,R*(.06+.05*n))}
+ c.restore()}
+function bidFx(e){const t=ac.currentTime,[r0,x0]=chord(G.next);
+ if(e.t=='bid'){big('要押嗎？',PUR,42,1000);osc('triangle',220,t,G.sd*14,.07,700,.3)}
+ if(e.t=='bidGo'){big('押了！',PUR,56,900);shake=Math.max(shake,8);osc('sawtooth',90,t,.4,.2,180)}
+ if(e.t=='bidWin'){big('押中了！',TEAL,60,1100);add({k:'ring',x:W/2,y:H/2,r:R*1.35,c:'#FFF4D8',d:160,w:26});punch=.09;[0,3,7,12].forEach((k,n)=>bell(r0+60+(x0[k%3]||0)+(n>2?12:0),t+n*.06,.5,.13))}
+ if(e.t=='bidLose'){big('沒押中，DROP 還在','#fff',32,1100)}
+ if(e.t=='encore'){const[x,y]=pt(e.i,lane(e.pad));add({k:'ring',x,y,r:80,c:TEAL,d:300,w:12});add({k:'shot',x0:x,y0:y,x:W/2,y:H/2,c:TEAL,w:14,d:220})}}
+function opFx(e){bidFx(e);const m=M(),t=ac.currentTime,[r0,x0]=chord(G.next),A=SKIN.drum.c,B=SKIN.wave.c;
  if(e.t=='bounce'){const a=pt(e.i,lane(0));e.to.forEach(j=>{const b=pt(j,lane(4));add({k:'shot',x0:a[0],y0:a[1],x:b[0],y:b[1],c:'#ffd23f',w:14,d:320});add({k:'ring',x:b[0],y:b[1],r:60,c:'#ffd23f',d:480,w:9})});osc('triangle',330,t,.18,.3,990);say('反彈',{x:a[0],y:a[1]-24,c:A,s:26})}
  if(e.t=='blast'){e.list.forEach(([p,j],k)=>{const[x,y]=pt(j,lane(p));add({k:'ring',x,y,r:60,c:k%2?'#ffd23f':A,d:300+k*40,w:11});add({k:'shot',x0:x,y0:y,x:m.x,y:m.y,c:A,w:9,d:240});if(k<5)burst(x,y,5,190,7,420)});if(!e.quiet){say('引爆 '+e.list.length+' 顆',{x:W/2,y:H/2-R*.62,c:A,s:34,d:650});punch=Math.max(punch,.05)}}
  if(e.t=='mine'){const[x,y]=pt(e.i,lane(e.pad));boomS();burst(x,y,14,260,9,550);add({k:'ring',x,y,r:95,c:'#ff4538',d:380,w:14});say('地雷！',{x,y:y-24,c:'#fff',s:30});shake=Math.max(shake,9)}
@@ -962,7 +991,7 @@ function frame(ms){
    if(!(key===undefined?hit&&ok([...hit]):g.answered(s,key))){const auto=g.willMine(s),exact=key!==undefined&&g.m.keys;mark(i,1,'#ff4538',auto?'地雷':exact?KEYS[key]:need>1?'兩顆':first?'左':'',d,{auto,heavy:need>1});if(!auto)(exact?[key]:g.ways(1)).forEach(p=>near[p]=Math.min(near[p],d))}}
   if(mk.bet?.has(i)&&!g.K.bet.has(s)&&d>-.6){const n=d<4.5?1-Math.max(0,d)/4.5:0;c.globalAlpha=.4+.6*n;wedge(i,R*.42,R*.96,1.3);c.fillStyle=SKIN.acid.c;c.fill();c.globalAlpha=1;top.push(['?',...pt(i,R*.69),R*.17*(1+.25*n),'#fff'])}
   if(mk.gold.has(i)&&!g.goldHit.has(s)){const p=mk.glane.get(i);mark(i,0,p===undefined?'#ffd23f':PADS[p].c,p===undefined?(first?'右':''):KEYS[p],d,{star:p!==undefined});(p===undefined?g.ways(0):[p]).forEach(p=>near[p]=Math.min(near[p],d))}}
- FD=0;overlay(g,pos,ms);
+ FD=0;overlay(g,pos,ms);if(G&&g.state=='fight')bidDraw(g,pos);
  if(G&&g.duel&&g.calling(s0))g.duel.notes.forEach(n=>{if(n.i<=pos%16+.2){c.globalAlpha=.6;wedge(n.i,...BAND(1),1.5);c.fillStyle='#ff4538';c.fill();c.globalAlpha=1;if(g.m.keys)top.push([KEYS[n.pad],...pt(n.i,R*.55),R*.13,'#fff'])}});
  if(dr)for(let i=0;i<16;i++){c.globalAlpha=.55;wedge(i,R*.4,R*.975,.9);c.fillStyle=PADS[(i+s0)%8].c;c.fill()}
  // 指針
@@ -1000,6 +1029,8 @@ function hud(ms,pos,near){
  let h='';if(G.state=='fight'){const b=Math.floor(pos/16)-G.startBar;
   if(G.drop)h=G.inDrop(pos)?G.drop.rec&&pos>=G.drop.start+16?'倒帶中！剛才打的全部再來一次，繼續打':`放手打！${G.drop.n} 下，打越多收尾越痛`:'蓄力中…';
   else if(G.duel&&noteT>ms)h=noteS;
+  else if(G.bid)h=G.bid.phase=='offer'?(G.bid.ask.length<2?`按${dropKey()||'空白鍵'}穩穩放 DROP；想押就多打幾下`:`按${dropKey()||'空白鍵'}穩穩放 DROP；不按就押這圈節奏`):`押了！擋下自己的節奏 ${G.bid.ok} / ${G.bid.ask.length}`;
+  else if(G.enc&&!G.drop)h=`押中了！按${dropKey()||'空白鍵'}放 DROP，你的節奏會加演`;
   else if(full&&!demo&&coachN.drop<2)h=`集滿了！按${dropKey()||'空白鍵'}放 Drop，然後全部亂打`;
   else if(G.stolen)h=`再擋 ${G.stolen} 個紅色，搶回金色`;
   else if(noteT>ms)h=noteS;
