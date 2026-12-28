@@ -43,6 +43,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
 .pad kbd{font:400 21px "Dela Gothic One",sans-serif;color:var(--ink)}
 .pad.on{background:var(--c);color:#171314;transform:translateY(4px)}.pad.on kbd{color:#171314}
 .pad.dim{opacity:.18}
+.pad{position:relative}.tip{position:absolute;left:50%;top:-12px;transform:translateX(-50%);padding:2px 10px;border-radius:6px;background:var(--ink);color:#171314;font-size:15px;line-height:1.4;white-space:nowrap;visibility:hidden;pointer-events:none;z-index:2}.tip.show{visibility:visible}.tip.bad{background:var(--red);color:#fff;font-size:18px}
 .pad.cue{outline:5px solid var(--q);outline-offset:2px}
 .over{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;padding:16px;background:#0b3533e8;z-index:5}
 .over.soft{background:#0b3533a6}#end.over{background:#0b3533cf}
@@ -72,7 +73,7 @@ label{display:flex;align-items:center;gap:10px;font-weight:700;min-height:44px}
 input[type=range]{width:min(260px,50vw);accent-color:var(--hot);height:44px}
 input[type=checkbox]{width:24px;height:24px;accent-color:var(--hot)}
 #app.demo #coach{font-size:20px;padding:5px 16px}
-#build .slot{min-width:118px;margin-bottom:5px;padding:3px 10px 4px;border-right:5px solid #fff3;background:#0005;border-radius:6px 0 0 6px;color:#fff9;line-height:1.3}#build .got{border-color:var(--c);color:var(--ink);font-weight:900;font-size:17px}#build small{display:block;font-size:12px;font-weight:700;opacity:.75}#build b{display:inline-block;margin-top:2px;padding:4px 10px;border-radius:6px;background:var(--gold);color:#171314;font-weight:900;font-size:17px}.card.duo{background:#ffd23f;outline:4px solid #fff;outline-offset:3px}.card.duo i{background:#171314;color:#ffd23f}@media(max-width:640px){#build .slot{min-width:84px;padding:2px 7px;margin-bottom:3px}#build .got{font-size:14px}#build b{font-size:14px}}
+#build .slot{min-width:118px;margin-bottom:5px;padding:3px 10px 4px;border-right:5px solid #fff3;background:#0005;border-radius:6px 0 0 6px;color:#fff9;line-height:1.3}#build .got{border-color:var(--c);color:var(--ink);font-weight:900;font-size:17px}#build small{display:block;font-size:12px;font-weight:700;opacity:.75}#build b{display:inline-block;margin-top:2px;padding:4px 10px;border-radius:6px;background:var(--gold);color:#171314;font-weight:900;font-size:17px}.card.duo{background:#ffd23f;outline:4px solid #fff;outline-offset:3px}.card.big{grid-column:1/-1;font-size:20px}.card.big b{font-size:44px}.card.duo i{background:#171314;color:#ffd23f}@media(max-width:640px){#build .slot{min-width:84px;padding:2px 7px;margin-bottom:3px}#build .got{font-size:14px}#build b{font-size:14px}}
 #midiMsg{font-weight:700}
 @media(max-width:640px){
  #pads{gap:8px;padding:4px 6px 10px}#pads div{gap:4px}.pad{height:74px;font-size:13px}
@@ -163,7 +164,7 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--hot)}
 const PADS=[
  {n:'大鼓',c:'#ff8a3c'},{n:'小鼓',c:'#ffc23d'},{n:'鈸',c:'#fff0a8'},{n:'貝斯',c:'#ff9fb6'},
  {n:'撥弦',c:'#6fe3c1'},{n:'主奏',c:'#5cc8ff'},{n:'和弦',c:'#f4f1e6'},{n:'電擊',c:'#c0b0ff'}];
-const MODES={easy:{bpm:104,q:2,perfect:.06,good:.105,hp:.48,soft:.6,dmg:.065},fast:{bpm:124,q:1,perfect:.032,good:.05,hp:.84,dmg:.46,regen:.8},hard:{bpm:132,q:1,perfect:.026,good:.043,hp:.85,dmg:.36,keys:1,more:1,regen:.5}};
+const MODES={easy:{bpm:104,q:2,perfect:.06,good:.105,hp:.48,soft:.6,dmg:.065},fast:{bpm:124,q:1,perfect:.032,good:.05,hp:.87,dmg:.46,regen:.8},hard:{bpm:132,q:1,perfect:.026,good:.043,hp:.85,dmg:.36,keys:1,more:1,regen:.5}};
 // atk 攻擊數，off 反拍數，heavy 重擊數，per 每幾小節換招；sp/dent/eye/c 只影響外觀
 const FOES={
  noise:{n:'雜音仔',hp:1900,dmg:6,atk:2,off:0,d:'基本款。攻擊慢，適合熱身。',c:'#ff6a2b',sp:7,dent:1.2,eye:1},
@@ -255,11 +256,12 @@ class Battle{
  // xg：能力長出來的金色，鍵是絕對步數。dir 是唱盤方向，stolen 是還要擋幾下才搶回金色，cover 是被遮住的半圈
  fx0(){this.xg=new Map;this.xv=(this.xv||0)+1;this.boomed=new Set;this.mb={b:-1,n:0};this.dir=1;this.stolen=0;this.cover=-1}
  on(id){const x=this.sl[SK[id].s];return x&&x.id==id?x.lv:0}
+ fuse(){this.duos=Object.keys(DUO).filter(d=>this.on(DUO[d].a)&&this.on(DUO[d].b))}
  duo(id){return this.duos.includes(id)}
- learn(id,lv=1){if(DUO[id])this.duos.push(id);else{this.sl[SK[id].s]={id,lv:Math.min(2,lv)};this.duos=this.duos.filter(d=>this.on(DUO[d].a)&&this.on(DUO[d].b))}
+ learn(id,lv=1){this.sl[SK[id].s]={id,lv:Math.min(2,lv)};this.fuse();
   const c={};Object.values(this.sl).forEach(x=>{const b=SK[x.id].by;c[b]=(c[b]||0)+1});this.kit=Object.keys(c).sort((a,b)=>c[b]-c[a]||(b==this.kit)-(a==this.kit))[0]}
- // 空格優先；同一個再拿是升級；已經有別的就是替換，直接給 2 級。湊齊兩個就一定出現合體技
- cards(rare,n=3){const out=[],bag=[];for(const d in DUO)if(!this.duo(d)&&this.on(DUO[d].a)&&this.on(DUO[d].b))out.push({id:d,duo:1,lv:1});
+ // 空格優先；同一個再拿是升級；已經有別的就是替換，直接給 2 級
+ cards(rare,n=3){const out=[],bag=[];
   for(const id in SK){const x=this.sl[SK[id].s];if(!x)bag.push({id,lv:rare?2:1,w:4});else if(x.id==id){if(x.lv<2)bag.push({id,lv:2,up:1,w:3})}else bag.push({id,lv:2,old:x.id,w:1})}
   for(const d of Object.values(DUO))if(!this.on(d.a)!=!this.on(d.b))bag.forEach(x=>{if((x.id==d.a||x.id==d.b)&&!x.up)x.w*=6});
   while(out.length<n&&bag.length){let q=this.rng()*bag.reduce((a,b)=>a+b.w,0),i=0;while(i<bag.length-1&&(q-=bag[i].w)>0)i++;out.push(bag.splice(i,1)[0])}return out}
@@ -317,8 +319,8 @@ class Battle{
  unslow(){this.K.slowAt=-1;if(this.K.slow){this.K.slow=0;this.emit('slow',{on:0})}}
  // 親手打中金色
  onGold(s,pad,x,mk){const i=s%16,ch=this.on('chain'),bl=this.on('blast');if(mk.solo&&!bl||this.drop&&s>=this.drop.start)return;
-  if(ch&&!mk.solo){const c=x?.c||0,max=x?.pong?14:ch>1?7:4;if(c<max){this.grow(s+2,{c:c+1,pong:x?.pong});this.emit('chain',{pad,i,c:c+1})}else this.emit('chainEnd',{pad,i,c})}
-  if(bl){const list=[];let d=0;for(let k=1;k<16&&list.length<(bl>1?7:4);k++)for(let p=0;p<8;p++){const j=(i+k)%16,n=this.tr[p][j];if(n&&list.length<(bl>1?7:4)){list.push([p,j]);d+=this.pow(p,j,n.lv);if(!this.on('mine'))this.tr[p][j]=null}}
+  if(ch&&!mk.solo){const c=x?.c||0,max=x?.pong?14:ch>1?7:4;if(c<max){this.grow(s+2,{c:c+1,pong:x?.pong});this.emit('chain',{pad,i,c:c+1,left:max-c,pong:x?.pong})}else this.emit('chainEnd',{pad,i,c})}
+  if(bl){const list=[];let d=0;for(let k=1;k<16&&list.length<(bl>1?7:4);k++)for(let p=0;p<8;p++){const j=(i+k)%16,n=this.tr[p][j];if(n&&list.length<(bl>1?7:4)){list.push([p,j]);d+=this.pow(p,j,n.lv)*(this.on('mine')?1.6:1);this.tr[p][j]=null}}
    if(list.length){this.emit('blast',{pad,i,list});this.hurt((d*1.9+10)*this.mult(),{pad,i,boom:1})}}}
  // 親手（或地雷）擋下紅色
  onBlock(a,mine){if(this.stolen&&--this.stolen==0)this.emit('back');if(a.key!==undefined||mine||this.drop)return;const l=this.on('bounce');
@@ -603,7 +605,7 @@ addEventListener('keydown',e=>{
  if(e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;
  if(e.code=='Space'&&G&&!paused&&!pickOpen&&$('end').hidden){e.preventDefault();dropGo();return}
  const p=CODES.indexOf(e.code);if(p>=0&&!paused){e.preventDefault();press(p,e.timeStamp)}});
-const padEl=PADS.map((p,i)=>{const b=document.createElement('button');b.className='pad';b.style.setProperty('--c',p.c);b.tabIndex=-1;b.innerHTML=`<kbd>${KEYS[i]}</kbd>${p.n}<small></small>`;
+const padEl=PADS.map((p,i)=>{const b=document.createElement('button');b.className='pad';b.style.setProperty('--c',p.c);b.tabIndex=-1;b.innerHTML=`<kbd>${KEYS[i]}</kbd>${p.n}<span class="tip"></span><small></small>`;
  b.addEventListener('pointerdown',e=>{e.preventDefault();press(i,e.timeStamp)});$(i<4?'padL':'padR').append(b);return b});
 $('drop').addEventListener('pointerdown',e=>{e.preventDefault();dropGo()});
 
@@ -699,13 +701,13 @@ const EVENTS=[
  {t:'街頭鼓手',p:'「拿你的招式跟我換，保證更響。」',o:[
   {n:'交換',d:'隨機一格換成另一個 2 級能力。',f(){const k=Object.keys(G.sl);if(!k.length)return gift(2);const z=k[Math.random()*k.length|0],a=G.sl[z].id,l=Object.keys(SK).filter(q=>SK[q].s==z&&q!=a),b=l[Math.random()*l.length|0];got(b,2);return`交出${SK[a].n}，換到${SK[b].n}（2 級）`}},
   {n:'一起合奏',d:'下一場開打時 DROP 直接集滿。',f(){G.gauge=100}}]}];
-function gift(l){const a=G.cards(true,9).filter(x=>!x.duo&&!x.old);if(!a.length){G.heal(30);return'四格都滿級了，改為回復 30 點血量'}const x=a[Math.random()*a.length|0];got(x.id,l);return`獲得${SK[x.id].n}（2 級）`}
+function gift(l){const a=G.cards(true,9).filter(x=>!x.old);if(!a.length){G.heal(30);return'四格都滿級了，改為回復 30 點血量'}const x=a[Math.random()*a.length|0];got(x.id,l);return`獲得${SK[x.id].n}（2 級）`}
 // 拿到能力：記住下一場要說明的內容，曲風跟著佔最多格的樂手走
-function got(id,lv){const had=DUO[id]||G.on(id);G.learn(id,lv);const a=SK[id]||DUO[id];run.tip=`${a.n}：${had&&SK[id]?a.u:a.d}`;if(run.style!=G.kit){run.style=G.kit;style(G.kit)}}
+function got(id,lv){const had=G.on(id),old=[...G.duos];G.learn(id,lv);const a=SK[id],f=G.duos.find(d=>!old.includes(d));run.tip=`${a.n}：${had?a.u:a.d}`;if(f){run.duoNew=f;run.tip=`${DUO[f].n}：${DUO[f].d}`}if(run.style!=G.kit){run.style=G.kit;style(G.kit)}}
 const hue=id=>SKIN[SK[id].by].c,lvl=id=>G.on(id)>1?' 2 級':'';
-function card(o){if(o.duo){const d=DUO[o.id];return{...o,n:d.n,d:d.d,tag:'合體技',m:SK[d.a].n+'＋'+SK[d.b].n,cls:'duo',c:'#ff6a2b'}}
- const a=SK[o.id],p=Object.values(DUO).find(d=>d.a==o.id||d.b==o.id),q=p&&(p.a==o.id?p.b:p.a);
- return{...o,n:a.n+(o.lv>1?' 2 級':''),d:o.up?'升級：'+a.u:o.lv>1?a.d+a.u:a.d,tag:SLOT[a.s]+'・'+WHO[a.by],c:hue(o.id),m:o.old?`換掉「${SK[o.old].n}」`:q&&!o.up?(G.on(q)?`和你的「${SK[q].n}」可以合體`:`搭配「${SK[q].n}」會變合體技`):''}}
+function card(o){
+ const a=SK[o.id],p=Object.values(DUO).find(d=>d.a==o.id||d.b==o.id),q=p&&(p.a==o.id?p.b:p.a),fuse=q&&!o.up&&G.on(q),lost=o.old&&G.duos.find(d=>DUO[d].a==o.old||DUO[d].b==o.old);
+ return{...o,n:a.n+(o.lv>1?' 2 級':''),d:o.up?'升級：'+a.u:o.lv>1?a.d+a.u:a.d,tag:SLOT[a.s]+'・'+WHO[a.by],c:hue(o.id),cls:fuse?'duo':'',m:(fuse?`立刻合體：${p.n}`:!o.old&&q&&!o.up?`搭配「${SK[q].n}」會變合體技`:'')+(o.old?`${fuse?'，':''}換掉「${SK[o.old].n}」${lost?`，會失去${DUO[lost].n}`:''}`:'')}}
 function start(){boot(cfg.mode);motif=newMotif();run={motif,style:'base',skill:0,map:makeMap(Math.random,cfg.short),layer:-1,lane:1,fast:0,t:0};wipe();if(cfg.mode=='easy')go(1);else kit()}
 function kit(){const l=G.cards(false,8),k=['L','R','C'].map(z=>l.find(x=>SK[x.id].s==z)).filter(Boolean);ask('選第一個能力，按 A、S 或 D',k.map(card),x=>{if(cfg.mode=='easy')run.skill=Math.max(1,run.skill);opened();got(x.id,x.lv);route()},{text:'你有四格：左手擋、右手打、唱片循環、放 DROP。每格裝一個能力，搭對了會出現合體技。'})}
 // 看示範：電腦用輕鬆模式打一小段，字幕逐步說明。不碰存檔；按任一顆 PAD 就結束
@@ -731,11 +733,12 @@ function ask(title,items,cb,{text='',map=false,wait=700,pads=0}={}){$('cards').c
  [...$('cards').children].forEach((b,i)=>b.onclick=()=>choose(i));$('pick').hidden=false;pickOpen=performance.now()+wait;build();mark1(navHint()?navItems()[0]:null)}
 function choose(i){if(!pickOpen||offers[i].off)return;const o=offers[i],f=onPick;pickOpen=0;mark1(null);$('pick').hidden=true;document.activeElement?.blur();f(o,i);build()}
 const build=()=>{padTags();$('build').innerHTML=G&&run&&!demo?Object.keys(SLOT).map(z=>{const x=G.sl[z];return`<div class="slot${x?' got':''}"${x?` style="--c:${hue(x.id)}"`:''}><small>${SLOT[z]}</small>${x?SK[x.id].n+lvl(x.id):'空'}</div>`}).join('')+G.duos.map(d=>`<b>${DUO[d].n}</b>`).join(''):''};
-function ability(title,rare,text){const o=G.cards(rare).map(card),full=Object.keys(G.sl).length>3&&!o.some(x=>x.up||x.duo);if(full||o.length<3)o[Math.min(2,o.length)]={n:'休息一下',d:'不換能力，回復 25 點血量。',rest:1};
+function ability(title,rare,text){const o=G.cards(rare).map(card),full=Object.keys(G.sl).length>3&&!o.some(x=>x.up||x.cls);if(full||o.length<3)o[Math.min(2,o.length)]={n:'休息一下',d:'不換能力，回復 25 點血量。',rest:1};
  ask(title,o,a=>{if(a.rest)G.heal(25);else got(a.id,a.lv);route()},{text})}
 function padTags(){padEl.forEach((b,i)=>{b.lastElementChild.textContent=G&&G.mod[i]?MOD[G.mod[i]].n:''})}
 const TXT={rest:['錄音室','休息回復血量，或把一個能力升級。'],event:['奇遇','不知道會遇到什麼，沒有戰鬥。']};
-function route(){save1();const nx=reach(run.map,run.layer,run.lane);
+function fused(){const t=ac.currentTime;[0,3,7,12,15,19].forEach((k,n)=>bell(69+k,t+n*.07,.6,.13));osc('sine',120,t,.7,.6,34)}
+function route(){save1();if(run.duoNew){const d=DUO[run.duoNew];fused();ask('合體！',[{n:d.n,d:d.d,tag:'合體技',m:`${SK[d.a].n}＋${SK[d.b].n}，下一戰就能用`,cls:'duo big'}],()=>{run.duoNew=0;route()},{wait:900});return}const nx=reach(run.map,run.layer,run.lane);
  ask(run.layer<0?'出發':'選下一站',nx.map(l=>{const n=run.map[run.layer+1][l],f=n.foe&&FOES[n.foe];return{lane:l,n:f?f.n:TXT[n.k][0],d:f?f.d+(n.elite?' 更耐打，但打贏的能力直接是 2 級。':''):TXT[n.k][1],tag:n.k=='rest'||n.k=='event'?'':KIND[n.k]}}),o=>go(o.lane),{map:true,text:`血量 ${Math.ceil(G.stab)}，已走 ${run.layer+1} 站，共 ${run.map.length} 站`})}
 function go(lane){run.lane=lane;run.layer++;opened();const n=run.map[run.layer][lane];const act0=G.act;G.act=run.layer>3||run.map.length<7&&run.layer==3?1:0;style(run.style);
  if(n.k=='rest'){const up=Object.values(G.sl).filter(x=>x.lv<2).map(x=>x.id);
@@ -761,7 +764,7 @@ function drawMap(){const X=l=>60+l*(678/(run.map.length-1)),Y=k=>32+k*52,C={figh
 const save1=()=>{try{localStorage.setItem('pl-run2',JSON.stringify({v:2,run,mode:cfg.mode,sl:G.sl,duos:G.duos,stab:G.stab,gauge:G.gauge,stat:G.stat,tr:G.tr}))}catch{}ui()},
  wipe=()=>{try{localStorage.removeItem('pl-run2')}catch{}ui()},
  load1=()=>{try{const d=JSON.parse(localStorage.getItem('pl-run2'));return d&&d.v==2&&MODES[d.mode]?d:null}catch{return null}};
-function resumeRun(){const d=load1();if(!d)return;cfg.mode=d.mode;save();boot(d.mode);run=d.run;motif=run.motif||newMotif();style(run.style);G.kit=SKIN[run.style]?run.style:null;run.skill??=Math.min(5,run.layer+2);G.sl=d.sl;G.duos=d.duos;G.stab=d.stab;G.gauge=d.gauge;G.stat=d.stat;opened();G.tr=d.tr.map(r=>r.map(n=>n&&{...n,from:0,last:-1}));route()}
+function resumeRun(){const d=load1();if(!d)return;cfg.mode=d.mode;save();boot(d.mode);run=d.run;motif=run.motif||newMotif();style(run.style);G.kit=SKIN[run.style]?run.style:null;run.skill??=Math.min(5,run.layer+2);G.sl=d.sl;G.fuse();G.stab=d.stab;G.gauge=d.gauge;G.stat=d.stat;opened();G.tr=d.tr.map(r=>r.map(n=>n&&{...n,from:0,last:-1}));route()}
 function pause(p){if(!G)return;paused=p;$('menu').hidden=!p;if(p){ac.suspend();advice()}else ac.resume().then(()=>{off=null;sync()})}
 const mean=()=>errs.length<12?null:Math.round([...errs].sort((a,b)=>a-b)[errs.length>>1]/2)*2;
 function advice(){const m=mean();$('avg').textContent=m===null?'打 12 下以上，這裡會依你的手感建議校正值。':`你最近的打擊時間偏差約 ${m} 毫秒（正值代表偏晚）。`;$('apply').hidden=m===null||Math.abs(m-cfg.ofs)<8}
@@ -792,9 +795,11 @@ const M=()=>({x:W/2,y:H/2}),BAND=l=>l?[R*.42,R*.68]:[R*.71,R*.96];
 const add=o=>{if(fx.length<240)fx.push({t:performance.now(),...o})},say=(txt,o)=>add({k:'txt',txt,d:700,...o}),big=(txt,col='#ffd23f',s=44,d=1100)=>say(txt,{x:W/2,y:H/2-R*.62,c:col,s,d});
 const burst=(x,y,n,v,z,d)=>{for(let k=0;k<n;k++){const a=Math.random()*6.3,q=v*(.35+Math.random());add({k:'bit',x,y,vx:Math.cos(a)*q,vy:Math.sin(a)*q,c:PADS[k%8].c,d,z})}};
 let noteT=0,noteS='';const note=(t,d)=>{noteS=t;noteT=performance.now()+d};
+function timing(p,late,bad){const t=padEl[p].querySelector('.tip');t.textContent=bad?(late?'太晚':'太早'):late?'稍晚':'稍早';t.className='tip show'+(bad?' bad':'');clearTimeout(t.off);t.off=setTimeout(()=>t.className='tip',bad?900:500)}
 function flush(){const m=M();for(const e of G.take()){const at=e.i??((shown.pos||0)%16),[x,y]=e.pad===undefined?[W/2,H/2]:pt(at,lane(e.pad));
  if(e.t=='judge'){const ok=e.g!='off',col=!ok?'#ff4538':e.g=='perfect'?'#fff':'#c9d6c2';
-  say(ok?(e.g=='perfect'?'PERFECT':'GOOD'):(e.err>0?'太晚':'太早'),{x:W/2,y:H/2+R*.345,c:col,s:Math.max(18,R*.085),d:420});
+  fx=fx.filter(f=>!f.judge);if(e.g!='perfect')timing(e.pad,e.err>0,!ok);
+  say(ok?(e.g=='perfect'?'PERFECT':'GOOD'):'失誤',{judge:1,x:W/2,y:H/2+R*.345,c:col,s:Math.max(18,R*.085),d:420});
   if(ok){add({k:'ring',x,y,r:e.g=='perfect'?56:32,c:PADS[e.pad].c,d:320,w:7});add({k:'shot',x0:padX[e.pad].x,y0:H,x,y,c:PADS[e.pad].c,w:(e.g=='perfect'?16:8)+G.level*3,d:210});punch=Math.max(punch,e.g=='perfect'?.008+.004*G.level:0);
    if(e.g=='perfect')for(let k=0;k<6+G.level*3;k++){const a=Math.random()*6.3,v=60+G.level*25+Math.random()*140;add({k:'bit',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,c:PADS[e.pad].c,d:400})}}else shake=Math.max(shake,6)}
  if(e.t=='loop'){add({k:'ring',x,y,r:24,c:PADS[e.pad].c,d:240})}
@@ -854,11 +859,11 @@ function opFx(e){const m=M(),t=ac.currentTime,[r0,x0]=chord(G.next),A=SKIN.drum.
  if(e.t=='bounce'){const a=pt(e.i,lane(0));e.to.forEach(j=>{const b=pt(j,lane(4));add({k:'shot',x0:a[0],y0:a[1],x:b[0],y:b[1],c:'#ffd23f',w:14,d:320});add({k:'ring',x:b[0],y:b[1],r:60,c:'#ffd23f',d:480,w:9})});osc('triangle',330,t,.18,.3,990);say('反彈',{x:a[0],y:a[1]-24,c:A,s:26})}
  if(e.t=='blast'){e.list.forEach(([p,j],k)=>{const[x,y]=pt(j,lane(p));add({k:'ring',x,y,r:60,c:k%2?'#ffd23f':A,d:300+k*40,w:11});add({k:'shot',x0:x,y0:y,x:m.x,y:m.y,c:A,w:9,d:240});if(k<5)burst(x,y,5,190,7,420)});if(!e.quiet){say('引爆 '+e.list.length+' 顆',{x:W/2,y:H/2-R*.62,c:A,s:34,d:650});punch=Math.max(punch,.05)}}
  if(e.t=='mine'){const[x,y]=pt(e.i,lane(e.pad));boomS();burst(x,y,14,260,9,550);add({k:'ring',x,y,r:95,c:'#ff4538',d:380,w:14});say('地雷！',{x,y:y-24,c:'#fff',s:30});shake=Math.max(shake,9)}
- if(e.t=='chain'){chainN={s:near16(e.i),left:(G.duo('pong')?14:G.on('chain')>1?7:4)-e.c+1};const[x,y]=pt(e.i,lane(4));say('連鎖 ×'+e.c,{x,y:y-26,c:B,s:20+Math.min(14,e.c)*2.2});bell(r0+48+[0,3,7,12,15,19,24][Math.min(6,e.c-1)],t,.25,.13);add({k:'ring',x,y,r:46+e.c*6,c:B,d:320,w:8})}
+ if(e.t=='chain'){chainN={s:near16(e.i),left:e.left};const[x,y]=pt(e.i,lane(4));say((e.pong?'乒乓 ×':'連鎖 ×')+e.c,{x,y:y-26,c:B,s:20+Math.min(14,e.c)*2.2});bell(r0+48+[0,3,7,12,15,19,24][Math.min(6,e.c-1)],t,.25,.13);add({k:'ring',x,y,r:46+e.c*6,c:B,d:320,w:8})}
  if(e.t=='chainEnd'){chainN=null;big('連鎖完成！',B,44,800);shake=Math.max(shake,12);punch=.08;x0.forEach((k,n)=>bell(r0+60+k,t+n*.05,.5,.13))}
  if(e.t=='seed'){const[x,y]=pt(e.i,lane(4));add({k:'ring',x,y,r:40,c:B,d:420,w:7})}
  if(e.t=='swap'&&e.n%2==0){say('換手 ×'+(1+e.n*(G.on('swap')>1?.42:.26)).toFixed(1),{x:W/2,y:H/2-R*.3,c:'#171314',s:Math.min(64,28+e.n*2),d:350});osc('sine',220+e.n*30,t,.08,.18)}
- if(e.t=='rewind'){big('倒帶','#fff',R*.3,900);const n=nbuf&&ac.createOscillator(),g=ac.createGain();n.type='sawtooth';n.frequency.setValueAtTime(1400,t);n.frequency.exponentialRampToValueAtTime(120,t+.5);g.gain.setValueAtTime(.12,t);g.gain.linearRampToValueAtTime(.0001,t+.55);n.connect(g);g.connect(filt);n.start(t);n.stop(t+.6);punch=.12}
+ if(e.t=='rewind'){big(G.duo('back')?'倒轉地雷陣':'倒帶','#fff',R*(G.duo('back')?.2:.3),1100);const n=nbuf&&ac.createOscillator(),g=ac.createGain();n.type='sawtooth';n.frequency.setValueAtTime(1400,t);n.frequency.exponentialRampToValueAtTime(120,t+.5);g.gain.setValueAtTime(.12,t);g.gain.linearRampToValueAtTime(.0001,t+.55);n.connect(g);g.connect(filt);n.start(t);n.stop(t+.6);punch=.12}
  if(e.t=='flipSoon'){note('下一小節唱盤反轉',G.sd*17e3);big('準備反轉','#ffd23f',34,900)}
  if(e.t=='flip'){big('反轉！','#fff',50,900);punch=.08;osc('sawtooth',500,t,.3,.14,90)}
  if(e.t=='steal'){mad=1;shake=10;big('金色被偷走了','#ff4538',40,1100);osc('square',700,t,.3,.16,140)}
