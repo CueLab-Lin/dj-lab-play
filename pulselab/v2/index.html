@@ -255,14 +255,17 @@ const SOLO={atk:new Map,gold:new Set([0,2,4,6,8,10,12,14]),lane:new Map,glane:ne
 // 押節奏：DROP 集滿後的一小節，打出來的節奏會變成下一小節的紅色。全擋住就在 DROP 加演。設成 0 就整個關掉
 const STAKE=1;
 class Battle{
- bid0(){this.bid=null;this.staked=false;this.enc=null;this.hist=[]}
+ bid0(){this.bid=null;this.staked=false;this.enc=null;this.hist=[];this.bidSaid=false}
+ // 打越多音，考題越多，加演也越強
+ askN(n){return n>5?4:n>3?3:2}
+ encPow(n){return n>5?50:n>3?38:28}
  // 對決和吸收反擊的小節不出題
  clear(b){return!(this.foe.duel&&b%8>5)&&this.K.solo!=b}
- bidTake(){const B=this.bid,S=(B.b+this.startBar)*16,h=this.hist.filter(x=>x.s>=S&&x.s<S+16),pick=l=>l.reduce((a,x)=>a.some(y=>y.i==x.s%16)?a:[...a,{i:x.s%16,pad:x.pad}],[]),all=pick(h).slice(0,8),ask=pick([...h.filter(x=>x.own),...h.filter(x=>!x.own)]).slice(0,3);
+ bidTake(){const B=this.bid,S=(B.b+this.startBar)*16,h=this.hist.filter(x=>x.s>=S&&x.s<S+16),pick=l=>l.reduce((a,x)=>a.some(y=>y.i==x.s%16)?a:[...a,{i:x.s%16,pad:x.pad}],[]),all=pick(h).slice(0,8),ask=pick([...h.filter(x=>x.own),...h.filter(x=>!x.own)]).slice(0,this.askN(all.length));
   const p=(B.b+1)%this.per==0?this.nextPat:this.pat,atk=new Map(ask.map(x=>[x.i,1]));B.all=all;B.ask=ask;B.pat={atk,gold:new Set([...p.gold].filter(i=>!atk.has(i))),lane:new Map(ask.map(x=>[x.i,[x.pad&3]])),glane:new Map([...p.glane].filter(([i])=>!atk.has(i))),exam:1}}
  bidBar(s){const b=s/16-this.startBar,B=this.bid;if(B&&B.phase=='offer'&&b==B.b+1){if(B.ask.length<2){this.bid=null;this.emit('bidNone')}else{B.phase='exam';B.ok=B.miss=0;this.staked=true;this.emit('bidGo',{n:B.ask.length});return}}
-  if(this.stake&&!this.drop&&!this.bid&&!this.staked&&this.gauge>=100&&b>=0&&this.clear(b)&&this.clear(b+1)){this.bid={phase:'offer',b,ask:[],all:[]};this.bidTake();this.emit('bid')}}
- bidEnd(a,ok){const B=this.bid;if(!a.exam||!B||B.phase!='exam')return;ok?B.ok++:B.miss++;if(B.ok+B.miss<B.ask.length)return;this.bid=null;if(!B.miss)this.enc=B.all;this.emit(B.miss?'bidLose':'bidWin',{n:B.all.length})}
+  if(this.stake&&!this.drop&&!this.bid&&!this.staked&&this.gauge>=100&&b>=0&&this.clear(b)&&this.clear(b+1)){this.bid={phase:'offer',b,ask:[],all:[]};this.bidTake();this.emit('bid',{again:this.bidSaid});this.bidSaid=true}}
+ bidEnd(a,ok){const B=this.bid;if(!a.exam||!B||B.phase!='exam')return;ok?B.ok++:B.miss++;if(B.ok+B.miss<B.ask.length)return;this.bid=null;if(!B.miss){this.enc=B.all;this.heal(B.ask.length*3)}this.emit(B.miss?'bidLose':'bidWin',{n:B.all.length})}
  constructor(mode,rng=Math.random){
   this.m=MODES[mode];this.sd=60/this.m.bpm/4;this.rng=rng;this.ab=new Map;this.mod=Array(8).fill(null);this.mc=Array(8).fill(0);this.rl=PADS.map(()=>({s:-99,n:0}));this.open=Array(8).fill(true);this.win={perfect:this.m.perfect,good:this.m.good};this.goldHit=new Set;this.live=new Set;this.skill=5;this.s0=null;this.lastL={s:-99,p:-1};this.quake=0;this.eat=null;this.lock=-1;this.duel=null;this.foe=FOES.noise;this.fights=0;this.hpK=1;this.act=0;this.ev=[];this.kit=null;this.K=this.k0();this.sl={};this.duos=[];this.fx0();this.bid0();this.stake=!!STAKE&&mode!='easy';
   this.tr=PADS.map(()=>Array(16).fill(null));this.noise=Array(16).fill(null);
@@ -360,7 +363,7 @@ class Battle{
   if(this.has('stack'))d*=1+this.lv('stack',.25,.4)*Math.max(0,this.together(s)-1);
   this.hurt(d,{pad,i,crit,live:o.live})}
  together(s){const i=s%16;let n=0;for(let p=0;p<8;p++)if(this.tr[p][i])n++;return n}
- addGauge(g){if(!this.drop&&this.state=='fight')this.gauge=Math.min(100,this.gauge+g*(1+.35*this.has('after')))}
+ addGauge(g){if(!this.drop&&this.state=='fight'){const g0=this.gauge;this.gauge=Math.min(100,this.gauge+g*(1+.35*this.has('after')));if(this.stake&&g0<80&&this.gauge>=80)this.emit('bidHint')}}
  hit(pad,pos){ // 玩家打一下，pos 為精確位置
   const q=this.m.q,s=Math.round(pos/q)*q,err=(pos-s)*this.sd,ae=Math.abs(err),i=((s%16)+16)%16;
   const free=this.inDrop(pos),jam=this.state!='fight';
@@ -389,7 +392,7 @@ class Battle{
   this.voice(pad,s,(g=='perfect'?1:.7)*(free?2*(1+(this.drop.sw||0)*(this.on('swap')>1?.42:.26)):1.7)*rk,{lv,live:1});
   return{g,err}}
  life(){return this.on('mine')?6:3}
- tryDrop(pos){if(this.gauge<100||this.drop||this.state!='fight')return false;
+ tryDrop(pos){if(this.bid?.phase=='exam')return false;if(this.gauge<100||this.drop||this.state!='fight')return false;
   let st=(Math.floor(pos/16)+1)*16;if(st-pos<6)st+=16;this.unslow();this.xg.clear();this.xv++;this.drop={start:st,end:st+(this.on('rewind')?32:16),rec:this.on('rewind')?[]:null,enc:this.enc,total:0,n:0,at:pos};this.pend=[];this.bid=null;this.enc=null;this.emit('build',this.drop);return true}
  advance(pos){
   while(this.next<=pos){this.step(this.next);this.next++}
@@ -422,12 +425,12 @@ class Battle{
    if(f&&this.quake>0&&!this.drop){const q=this.quake;this.quake=0;this.hurt(q,{i:0,pad:0,boom:1});if(this.state!='fight')return}}
   if(f&&this.drop&&s==this.drop.end){const t0=this.drop.total,hits=this.drop.n,fin=t0*Math.min(.6,hits*.03),t=t0+fin;this.stat.maxDrop=Math.max(this.stat.maxDrop,t);
    if(!this.has('after'))this.tr.forEach((r,p)=>this.mod[p]!='ever'&&r.forEach((n,k)=>{if(n&&!n.drop)r[k]=null}));
-   this.tr.forEach(r=>r.forEach(n=>n&&(n.drop=false)));this.drop=null;this.gauge=0;this.staked=false;this.emit('dropEnd',{total:t,hits});if(fin>0){this.emit('finale',{d:fin,hits});this.hurt(fin,{volley:1,final:1,i:0});if(this.state!='fight')return}}
+   this.tr.forEach(r=>r.forEach(n=>n&&(n.drop=false)));this.drop=null;this.gauge=0;this.staked=this.bidSaid=false;this.emit('dropEnd',{total:t,hits});if(fin>0){this.emit('finale',{d:fin,hits});this.hurt(fin,{volley:1,final:1,i:0});if(this.state!='fight')return}}
   if(f&&this.drop&&s>=this.drop.start){
    if(s==this.drop.start){this.stat.drops++;this.emit('drop')}
    const D=this.drop;if(D.rec&&s>=D.start+16){const j=15-i;if(s==D.start+16)this.emit('rewind');let d=0;D.rec.forEach(h=>{if(h.i==j)d+=this.pow(h.pad,h.i,h.lv)*2});if(this.duo('back')){const l=[];for(let p=0;p<8;p++){const n=this.tr[p][j];if(n){l.push([p,j]);d+=this.pow(p,j,n.lv)*4}}if(l.length)this.emit('blast',{pad:0,i:j,list:l,quiet:1})}
     if(d){d*=this.mult()*(this.on('rewind')>1?2:1);D.total+=d;this.hurt(d,{volley:1,i:j,rw:1})}return}
-   const en=D.enc&&D.enc.find(x=>x.i==i);if(en){const d=28*this.mult();D.total+=d;this.emit('encore',en);this.hurt(d,{volley:1,i,soft:1});if(this.state!='fight')return}
+   const en=D.enc&&D.enc.find(x=>x.i==i);if(en){const d=this.encPow(D.enc.length)*this.mult();D.total+=d;this.emit('encore',en);this.hurt(d,{volley:1,i,soft:1});if(this.state!='fight')return}
    if(i%2==0){let sum=6;for(let p=0;p<8;p++)for(let k=0;k<16;k++){const n=this.tr[p][k];if(n)sum+=this.pow(p,k,n.lv)}
     const d=sum*.4*this.mult(),dr=this.drop;dr.total+=d;this.hurt(d,{volley:1,i})}
    return}
@@ -910,10 +913,11 @@ function bidDraw(g,pos){const B=g.bid,D=g.drop;c.save();
  else if(D&&D.enc&&pos<D.start+16){const n=pos<D.start?0:(pos/4)%1;c.globalAlpha=pos<D.start?1:1-n*.8;wave(D.enc.map(x=>x.i),R*(.36+.75*n*(2-n)),pos<D.start?TEAL:'#fff',0,R*(.06+.05*n))}
  c.restore()}
 function bidFx(e){const t=ac.currentTime,[r0,x0]=chord(G.next);
- if(e.t=='bid'){big('要押嗎？',PUR,42,1000);osc('triangle',220,t,G.sd*14,.07,700,.3)}
- if(e.t=='bidGo'){big('押了！',PUR,56,900);shake=Math.max(shake,8);osc('sawtooth',90,t,.4,.2,180)}
- if(e.t=='bidWin'){big('押中了！',TEAL,60,1100);add({k:'ring',x:W/2,y:H/2,r:R*1.35,c:'#FFF4D8',d:160,w:26});punch=.09;[0,3,7,12].forEach((k,n)=>bell(r0+60+(x0[k%3]||0)+(n>2?12:0),t+n*.06,.5,.13))}
- if(e.t=='bidLose'){big('沒押中，DROP 還在','#fff',32,1100)}
+ if(e.t=='bidHint'&&!run.hinted&&!demo){run.hinted=1;note('DROP 快滿了，滿了之後，下圈會考你打的節奏',G.sd*24e3)}
+ if(e.t=='bid'&&!e.again){big('要挑戰嗎？',PUR,42,1000);osc('triangle',220,t,G.sd*14,.07,700,.3)}
+ if(e.t=='bidGo'){big('挑戰！',PUR,56,900);shake=Math.max(shake,8);osc('sawtooth',90,t,.4,.2,180)}
+ if(e.t=='bidWin'){big('全擋住了！',TEAL,60,1100);add({k:'ring',x:W/2,y:H/2,r:R*1.35,c:'#FFF4D8',d:160,w:26});punch=.09;[0,3,7,12].forEach((k,n)=>bell(r0+60+(x0[k%3]||0)+(n>2?12:0),t+n*.06,.5,.13))}
+ if(e.t=='bidLose'){big('漏掉了，DROP 還在','#fff',32,1100)}
  if(e.t=='encore'){const[x,y]=pt(e.i,lane(e.pad));add({k:'ring',x,y,r:80,c:TEAL,d:300,w:12});add({k:'shot',x0:x,y0:y,x:W/2,y:H/2,c:TEAL,w:14,d:220})}}
 function opFx(e){bidFx(e);const m=M(),t=ac.currentTime,[r0,x0]=chord(G.next),A=SKIN.drum.c,B=SKIN.wave.c;
  if(e.t=='bounce'){const a=pt(e.i,lane(0));e.to.forEach(j=>{const b=pt(j,lane(4));add({k:'shot',x0:a[0],y0:a[1],x:b[0],y:b[1],c:'#ffd23f',w:14,d:320});add({k:'ring',x:b[0],y:b[1],r:60,c:'#ffd23f',d:480,w:9})});osc('triangle',330,t,.18,.3,990);say('反彈',{x:a[0],y:a[1]-24,c:A,s:26})}
@@ -1024,13 +1028,13 @@ function hud(ms,pos,near){
  if(!G)return;
  bar('hp',G.hp/G.hpMax);bar('st',G.stab/100);bar('chg',G.charge/G.cap());bar('drop',G.gauge/100);set('stV',Math.ceil(G.stab));set('chV',G.charge);
  if(shown.low!==G.stab<30){shown.low=G.stab<30;$('st').firstElementChild.style.background=shown.low?'#ff4538':''}
- const full=G.gauge>=100;$('drop').classList.toggle('full',full);set('dropT',G.drop?(G.inDrop(pos)?'盡情亂打！':'準備…'):full?(W<500?'DROP！':dropKey()?'放 DROP！':'DROP：空白鍵'):'DROP '+Math.floor(G.gauge)+'%');
+ const lock=G.bid?.phase=='exam',full=G.gauge>=100&&!lock;$('drop').classList.toggle('full',full);set('dropT',lock?'挑戰中':G.drop?(G.inDrop(pos)?'盡情亂打！':'準備…'):full?(W<500?'DROP！':dropKey()?'放 DROP！':'DROP：空白鍵'):'DROP '+Math.floor(G.gauge)+'%');
  const cb=G.streak>1?`<b>${G.streak}</b>連擊　傷害 ×${1+.25*G.level}`:'';if(shown.cb!==cb){shown.cb=cb;$('combo').innerHTML=cb}
  let h='';if(G.state=='fight'){const b=Math.floor(pos/16)-G.startBar;
   if(G.drop)h=G.inDrop(pos)?G.drop.rec&&pos>=G.drop.start+16?'倒帶中！剛才打的全部再來一次，繼續打':`放手打！${G.drop.n} 下，打越多收尾越痛`:'蓄力中…';
   else if(G.duel&&noteT>ms)h=noteS;
-  else if(G.bid)h=G.bid.phase=='offer'?(G.bid.ask.length<2?`按${dropKey()||'空白鍵'}穩穩放 DROP；想押就多打幾下`:`按${dropKey()||'空白鍵'}穩穩放 DROP；不按就押這圈節奏`):`押了！擋下自己的節奏 ${G.bid.ok} / ${G.bid.ask.length}`;
-  else if(G.enc&&!G.drop)h=`押中了！按${dropKey()||'空白鍵'}放 DROP，你的節奏會加演`;
+  else if(G.bid)h=G.bid.phase=='offer'?`${dropKey()||'空白鍵'}放 DROP｜`+(G.bid.ask.length<2?'想挑戰就多打幾下':`不按挑戰　擋 ${G.bid.ask.length} 下 → 加演 ${G.bid.all.length} 音`):`挑戰中！擋下自己的節奏 ${G.bid.ok} / ${G.bid.ask.length}`;
+  else if(G.enc&&!G.drop)h=`全擋住了！按${dropKey()||'空白鍵'}放 DROP，你的節奏會加演`;
   else if(full&&!demo&&coachN.drop<2)h=`集滿了！按${dropKey()||'空白鍵'}放 Drop，然後全部亂打`;
   else if(G.stolen)h=`再擋 ${G.stolen} 個紅色，搶回金色`;
   else if(noteT>ms)h=noteS;
