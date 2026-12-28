@@ -79,6 +79,23 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--hot)}
  #cards{grid-template-columns:minmax(0,1fr)}.card{min-height:0;padding:12px 14px}#build{font-size:13px}#combo b{font-size:26px}#meters{gap:8px;padding:6px 10px}
 }
 @media(max-height:640px) and (min-width:641px){.pad{height:56px}}
+/* 控制器設定：版面與配色沿用 DJ LAB */
+#midi{--cyan:#2af7df;--violet:#bf8aff;--line:#2c2e4b;--panel:#121325;--muted:#a6adc7;--text:#e8ecf4;color:var(--text);background:radial-gradient(ellipse at 0 40%,#082730,transparent 45%),radial-gradient(ellipse at 100% 50%,#21113c,transparent 44%),#080912;z-index:8;place-items:start center}
+.mwrap{width:min(1130px,100%)}.mhead{display:flex;align-items:center;gap:12px;margin:6px 0 14px}.mhead>div{flex:1}#midi h1{font:900 30px/1.2 "Noto Sans TC","PingFang TC",sans-serif;margin:0}#midi .mhead p{margin:4px 0 0;color:var(--muted)}#midi h3{margin:14px 0 4px;font-size:15px}#midi p{margin:0}
+.mbtn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:#171b2a;font-weight:700;white-space:nowrap}.mbtn.main{background:var(--cyan);color:#04211d;border-color:var(--cyan)}
+.mpanel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:14px}.mapTop{display:flex;flex-wrap:wrap;align-items:center;gap:14px;min-height:44px}.mapTop strong{font-size:18px}#mapCount{color:var(--muted)}#mapCount.all{color:var(--cyan)}#mapAll{margin-left:auto}
+#learnPrompt{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-height:60px;margin:8px 0 12px;padding:8px 16px;border-radius:10px;background:#1b2230;border:1px solid var(--line);font-size:17px}#learnPrompt>span{flex:1 1 260px}#learnPrompt.on{background:#4a3713;border-color:#ffca69;color:#ffe2a8;font-weight:700}#learnPrompt.done{border-color:var(--cyan);color:var(--cyan)}
+#midiBoard{display:grid;grid-template-columns:minmax(0,1fr) 300px minmax(0,1fr);gap:14px}.mdeck,.mmix{border:1px solid var(--line);border-radius:14px;background:#0f131c;padding:12px}.mdeck>b{color:var(--tone)}.dl{--tone:var(--cyan)}.dr2{--tone:var(--violet)}.mmix>b{color:#ffca69}
+.mpads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}.mpads .ctl{min-height:190px;font-size:16px}.mpads .ctl small{color:var(--tone);font-weight:900;font-size:18px}
+#mapM{display:grid;grid-template-columns:1.2fr 1fr;gap:8px;margin:10px 0 8px}#mapM .knob{grid-row:1/3;flex-direction:column}#mapM .ctl{min-height:64px;font-size:15px}#mapX{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ctl{--edge:#6b7488;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:6px;background:#1a202c;border:2px solid var(--edge);border-radius:10px;font-weight:700;min-height:44px;font-size:14px}.ctl[data-state=custom]{--edge:#5b8dff}.ctl[data-state=missing]{border-style:dashed}.ctl[data-state=optional]{--edge:#333b4a;color:var(--muted)}
+.ctl.knob i{position:relative;width:64px;height:64px;border-radius:50%;background:#394253;transform:rotate(calc(1deg*var(--v,0)))}.ctl.knob i:after{content:'';position:absolute;left:30px;top:5px;width:4px;height:20px;border-radius:2px;background:#fff}
+.ctl.hit{background:#1d6f64;border-color:#7ffbe8;box-shadow:0 0 16px #26d9c480}.ctl.learning{border:2px solid #ffca69;background:#4a3713;color:#fff;box-shadow:0 0 0 5px #ffca6940}
+.mapLegend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0!important;font-size:14px;color:var(--muted)}.mapLegend [class]:before{content:'';display:inline-block;width:12px;height:12px;margin-right:6px;border-radius:3px;border:2px solid #6b7488;vertical-align:-2px}.mapLegend .custom:before{border-color:#5b8dff}.mapLegend .missing:before{border-style:dashed}.mapLegend .optional:before{border-color:#333b4a}
+#midi summary{cursor:pointer;font-weight:700;min-height:28px}.mset{display:flex;flex-wrap:wrap;gap:4px 24px}#midi select{font:inherit;color:inherit;background:#1b2230;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 8px}#midiLog{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}#mapList div{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:4px 0}
+@media(max-width:900px){#midiBoard{grid-template-columns:1fr 1fr}.mmix{grid-column:1/-1;grid-row:1}.mpads{grid-template-columns:1fr 1fr}.mpads .ctl{min-height:84px}.mhead{flex-wrap:wrap}.mhead>div{flex:1 1 100%}}
+/* 旋鈕選到的卡片與按鈕 */
+.card.sel{background:var(--gold);outline:5px solid #fff;outline-offset:4px;transform:translateY(-8px)}.btn.sel{outline:4px solid var(--gold);outline-offset:3px}#cards.nav .card:not(.sel):hover{background:var(--ink)}#pickHint{margin:14px 0 0;font-weight:700}
 </style>
 </head>
 <body>
@@ -113,22 +130,29 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--hot)}
   <button class="btn" data-len="0">完整一輪：7 站，約 10 分鐘</button>
   <button class="btn" data-len="1">短局：4 站，約 4 分鐘</button>
  </div>
- <div class="row"><button class="btn" id="midiBtn">連接 MIDI PAD</button></div>
+ <div class="row"><button class="btn" id="midiBtn">控制器設定</button></div>
  <p id="midiMsg" role="status"></p>
 </div></section>
 
-<section class="over soft" id="pick" hidden><div class="sheet"><h2 id="pickT">選一個能力</h2><p id="pickP" hidden></p><div id="mapBox"></div><div id="cards"></div></div></section>
+<section class="over soft" id="pick" hidden><div class="sheet"><h2 id="pickT">選一個能力</h2><p id="pickP" hidden></p><div id="mapBox"></div><div id="cards"></div><p id="pickHint" hidden></p></div></section>
 
-<section class="over" id="learn" hidden><div class="sheet"><h2>設定你的 PAD</h2>
- <p>請依照畫面，從最左邊到最右邊，一次按一顆。</p><h1 id="learnT"></h1>
- <div class="row"><button class="btn" id="learnX">取消</button></div></div></section>
+<section class="over" id="midi" hidden><div class="mwrap">
+ <div class="mhead"><div><h1>控制器設定</h1><p id="midiHelp">接上 USB、打開控制器電源，再按「連接控制器」。</p></div><button id="midiConnect" class="mbtn main">連接控制器</button><button id="midiClose" class="mbtn">回到遊戲</button></div>
+ <div class="mpanel"><div class="mapTop"><strong id="midiState" role="status">等待連接</strong><span id="mapCount"></span><button id="mapAll" class="mbtn main">依序學習</button></div>
+  <div id="learnPrompt" aria-live="assertive"><span id="learnStatus">點圖上的位置，再動一下控制器上的同一個，就配對完成。</span><button id="resetOne" class="mbtn" hidden>清除這個配對</button><button id="backLearn" class="mbtn" hidden>上一個</button><button id="skipLearn" class="mbtn" hidden>跳過</button><button id="cancelLearn" class="mbtn" hidden>取消</button></div>
+  <div id="midiBoard" role="group" aria-label="控制器圖"><div class="mdeck dl"><b>左手</b><div class="mpads" id="mapL"></div></div><div class="mmix"><b>選卡與 DROP</b><div id="mapM"></div><div id="mapX"></div></div><div class="mdeck dr2"><b>右手</b><div class="mpads" id="mapR"></div></div></div>
+  <p class="mapLegend"><span class="custom">已配對</span><span class="missing">還沒配對</span><span class="optional">選配，沒配也能玩</span><span>動一下控制器，對應的位置會亮起來。</span></p></div>
+ <details class="mpanel"><summary>進階設定（方向、靈敏度、裝置）</summary>
+  <div class="mset"><label>旋鈕方向<select id="flip"><option value="0">照學習時的方向</option><option value="1">反過來</option></select></label><label>旋鈕靈敏度<select id="step"><option value="1">每 1 格換一張</option><option value="2">每 2 格換一張</option><option value="4">每 4 格換一張</option></select></label></div>
+  <h3>已偵測裝置</h3><p id="devices">尚未連接。</p><h3>即時訊號</h3><pre id="midiLog">等待輸入訊號…</pre><h3>已配對的項目</h3><div id="mapList"></div><button id="clearMap" class="mbtn">清除全部配對</button></details>
+</div></section>
 
 <section class="over" id="menu" hidden><div class="sheet"><h2>暫停</h2>
  <label>時間校正 <input type="range" id="ofs" min="-120" max="160" step="2"><span id="ofsV"></span></label>
  <p id="avg"></p>
  <label>音量 <input type="range" id="vol" min="0" max="100"></label>
  <label><input type="checkbox" id="calm"> 降低閃光與震動</label>
- <div class="row" style="margin-top:12px"><button class="btn go" id="resume">繼續</button><button class="btn" id="apply" hidden>套用建議校正</button><button class="btn" id="relearn">重設 MIDI PAD</button><button class="btn" id="quit">回到開始畫面</button></div>
+ <div class="row" style="margin-top:12px"><button class="btn go" id="resume">繼續</button><button class="btn" id="apply" hidden>套用建議校正</button><button class="btn" id="relearn">控制器設定</button><button class="btn" id="quit">回到開始畫面</button></div>
 </div></section>
 
 <section class="over soft" id="end" hidden><div class="sheet"><h1 id="endT"></h1><p id="endP"></p><div id="stats"></div>
@@ -535,6 +559,9 @@ function press(pad,ms,vel=1,bot){
  flush()}
 function dropGo(bot){if(demo&&!bot){if(!pickOpen)demoEnd();return}if(G&&!paused&&G.tryDrop(now())){flush();riser()}}
 addEventListener('keydown',e=>{
+ if(!$('midi').hidden){if(e.code=='Escape')learning?stopLearn():closeMidi();return}
+ if(/^Arrow(Left|Right|Up|Down)$/.test(e.code)&&navItems().length&&e.target.type!='range'){e.preventDefault();nav(/Left|Up/.test(e.code)?-1:1);return}
+ if(e.code=='Enter'&&sel&&navItems().includes(sel)){e.preventDefault();confirmSel();return}
  if(e.code=='Escape'){if(G&&!pickOpen&&$('end').hidden)pause(!paused);return}
  if(e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;
  if(e.code=='Space'&&G&&!paused&&!pickOpen&&$('end').hidden){e.preventDefault();dropGo();return}
@@ -543,22 +570,85 @@ const padEl=PADS.map((p,i)=>{const b=document.createElement('button');b.classNam
  b.addEventListener('pointerdown',e=>{e.preventDefault();press(i,e.timeStamp)});$(i<4?'padL':'padR').append(b);return b});
 $('drop').addEventListener('pointerdown',e=>{e.preventDefault();dropGo()});
 
-/* MIDI：只收 Note On，忽略旋鈕與推桿（CC） */
-let midi=null,learning=null;
-async function connect(){
- const m=$('midiMsg');
- if(!navigator.requestMIDIAccess){m.textContent='這個瀏覽器不支援 MIDI。請改用 Chrome 或 Edge，或先用鍵盤玩。';return}
- m.textContent='等待瀏覽器允許使用 MIDI…';
- try{midi=await navigator.requestMIDIAccess()}catch{m.textContent='這個頁面收不到 MIDI。請下載 HTML 檔，用 Chrome 直接開啟；這裡可以先用鍵盤玩。';return}
- const wire=()=>{const n=[...midi.inputs.values()];n.forEach(i=>i.onmidimessage=onMidi);m.textContent=n.length?`已連接：${n.map(i=>i.name).join('、')}`:'還沒偵測到控制器，接上後會自動連線。';if(n.length&&!cfg.map&&!learning)learn()};
- midi.onstatechange=wire;wire()}
-function onMidi(e){const[st,note,v]=e.data;if((st&0xf0)!=0x90||!v)return;const id=(st&15)*128+note;
- if(learning){if(!learning.includes(id)){learning.push(id);if(learning.length==8){cfg.map=learning;learning=null;save();$('learn').hidden=true;$('midiMsg').textContent='PAD 設定完成，可以開始了。'}else learnT()}return}
- const p=(cfg.map||[]).indexOf(id);if(p>=0)press(p,e.timeStamp,v/127)}
-function learn(){learning=[];$('learn').hidden=false;learnT()}
-function learnT(){const n=learning.length;$('learnT').textContent=`${n<4?'左手':'右手'}第 ${n%4+1} 顆：${PADS[n].n}`}
-$('midiBtn').onclick=connect;$('learnX').onclick=()=>{learning=null;$('learn').hidden=true};
-$('relearn').onclick=async()=>{if(!midi)await connect();if(midi&&midi.inputs.size)learn();else $('avg').textContent=$('midiMsg').textContent};
+/* ---------- 控制器：流程與 DJ LAB 的「控制器設定」相同 ---------- */
+// 每筆配對：{action,mode,code,port,name}。code 是「狀態位元組 編號」，mode 為 button／relative／offset／absolute
+const ACT={...Object.fromEntries(PADS.map((p,i)=>['p'+i,[p.n,'press']])),knob:['選卡旋鈕','knob'],ok:['確認','press'],drop:['DROP','press'],prev:['上一張','press'],next:['下一張','press'],pause:['暫停','press']};
+const ORDER=[...PADS.map((_,i)=>'p'+i),'drop','knob','ok'],EXTRA=new Set(['prev','next','pause']);
+let midi=null,learning=null,seq=null,maps=Array.isArray(cfg.midi)?cfg.midi:[];
+// 舊版只存 8 個音符編號，換成新格式，已經設定過的人不用重來
+if(!cfg.midi&&Array.isArray(cfg.map))maps=cfg.map.map((id,i)=>({action:'p'+i,mode:'button',code:(0x90+(id>>7)).toString(16)+' '+(id&127)}));
+delete cfg.map;
+const mapOf=a=>maps.find(m=>m.action==a),keepMaps=()=>{cfg.midi=maps.map(({last,sum,down,...m})=>m);save()};
+const inputs=()=>midi?[...midi.inputs.values()].filter(p=>p.state!='disconnected'):[];
+const spoken=a=>a[0]=='p'&&a.length==2?`${a[1]<4?'左手':'右手'}第 ${a[1]%4+1} 顆「${ACT[a][0]}」`:`「${ACT[a][0]}」`;
+const ctl={};
+function control(a,sub=''){const b=ctl[a]=document.createElement('button');b.className='ctl '+ACT[a][1];b.innerHTML=(ACT[a][1]=='knob'?'<i></i>':'')+`<span>${ACT[a][0]}</span>`+(sub?`<small>${sub}</small>`:'');b.onclick=()=>{seq=null;learn(a)};return b}
+$('mapL').append(...[0,1,2,3].map(i=>control('p'+i,KEYS[i])));$('mapR').append(...[4,5,6,7].map(i=>control('p'+i,KEYS[i])));
+$('mapM').append(control('knob'),control('ok'),control('drop'));$('mapX').append(control('prev'),control('next'),control('pause'));
+const IDLE='點圖上的位置，再動一下控制器上的同一個，就配對完成。';
+function sayLearn(t,done){$('learnStatus').textContent=t;$('learnPrompt').classList.toggle('on',!!learning);$('learnPrompt').classList.toggle('done',!!done);$('cancelLearn').hidden=!learning;$('cancelLearn').textContent=seq?'結束':'取消';$('skipLearn').hidden=!learning||!seq;$('backLearn').hidden=!learning||!seq||!seq.i;$('resetOne').hidden=!learning||!mapOf(learning.action);board()}
+function board(){let n=0;for(const a in ctl){const m=mapOf(a),on=learning?.action==a;if(m&&!EXTRA.has(a))n++;ctl[a].dataset.state=m?'custom':EXTRA.has(a)?'optional':'missing';ctl[a].classList.toggle('learning',on);ctl[a].setAttribute('aria-label',spoken(a)+'，'+(on?'等待控制器':m?'已配對':'還沒配對'))}
+ const all=n==ORDER.length;$('mapCount').textContent=all?'✓ 全部可以用':`已配對 ${n} / ${ORDER.length}`;$('mapCount').classList.toggle('all',all);$('mapAll').hidden=!!learning;$('mapAll').textContent=!all&&n?'繼續學習還沒配的':'依序學習';
+ $('mapList').innerHTML='';maps.forEach(m=>{const d=document.createElement('div'),x=document.createElement('button');d.textContent=`${ACT[m.action][0]} · ${{button:'按鍵',relative:'無段旋鈕',offset:'無段旋鈕（64 中心）',absolute:'有段旋鈕'}[m.mode]} · ${m.code}${m.name?' · '+m.name:''}`;x.textContent='刪除';x.className='btn';x.onclick=()=>{stopLearn();maps=maps.filter(q=>q!=m);keepMaps();board()};d.append(x);$('mapList').append(d)});navHint()}
+function stopLearn(){learning=null;seq=null;sayLearn(IDLE)}
+async function learn(a,lead=''){if(!inputs().length)await connect();if(!inputs().length){learning=null;seq=null;sayLearn('還沒找到控制器。接上 USB、打開電源，再按「連接控制器」。');return}
+ learning={action:a,seen:new Map()};sayLearn(lead+(seq?`${seq.i+1} / ${seq.list.length}　`:'')+(ACT[a][1]=='knob'?'請把控制器的旋鈕慢慢往右轉幾格：':'請在控制器上按一下 ')+spoken(a))}
+function stepLearn(lead=''){if(seq.i<seq.list.length)return learn(seq.list[seq.i],lead);const left=seq.list.filter(a=>!mapOf(a));learning=null;seq=null;sayLearn(left.length?`走完了，還有 ${left.length} 個沒配：${left.map(spoken).join('、')}。點圖上的就能單獨設定。`:'✓ 全部走完！動動看控制器，對應的位置會亮。哪個不對就點那一個重設。',!left.length)}
+$('mapAll').onclick=()=>{const l=ORDER.filter(a=>!mapOf(a));seq={list:l.length?l:[...ORDER],i:0,codes:new Map()};stepLearn()};
+$('skipLearn').onclick=()=>{seq.i++;stepLearn()};$('backLearn').onclick=()=>{seq.i--;seq.codes.delete(seq.list[seq.i]);stepLearn()};$('cancelLearn').onclick=stopLearn;
+$('resetOne').onclick=()=>{const a=learning.action;maps=maps.filter(m=>m.action!=a);keepMaps();if(seq){seq.codes.delete(a);stepLearn()}else stopLearn()};
+$('clearMap').onclick=()=>{const b=$('clearMap');if(b.dataset.sure){delete b.dataset.sure;b.textContent='清除全部配對';maps=[];keepMaps();stopLearn()}else{b.dataset.sure=1;b.textContent='再按一次就清除';setTimeout(()=>{delete b.dataset.sure;b.textContent='清除全部配對'},3000)}};
+// 看幾個訊號再判斷旋鈕種類。無段旋鈕會一直送同一個值，有段旋鈕的值會一路變
+function detect(type,code,v){if(seq&&[...seq.codes.values()].includes(code))return null;if(ACT[learning.action][1]=='press')return type==0x90&&v>0||type==0xb0&&v>=64?'button':null;
+ if(type!=0xb0)return null;const l=learning.seen.get(code)||[];l.push(v);learning.seen.set(code,l);if(l.length<4)return null;const same=l.some((x,i)=>i&&x==l[i-1]);
+ if(!same)return'absolute';if(l.every(x=>x!=64&&Math.abs(x-64)<=7))return'offset';return l.every(x=>x&&(x<=15||x>=113))?'relative':'absolute'}
+// 旋鈕轉成「往前／往後幾張」。學習時請玩家往右轉，所以順便記住哪邊是右
+function turn(m,v,ms){let d;if(m.mode=='absolute'){if(m.last===undefined){m.last=v;return 0}d=(v-m.last)/6;if(v==m.last)d=v>=127?1:v<=0?-1:0;m.last=v}else d=m.mode=='offset'?Math.sign(v-64):v==0?0:v<64?1:-1;
+ d*=(m.dir||1)*(cfg.flip?-1:1)/(m.mode=='absolute'?1:cfg.step||1);if(m.sum&&Math.sign(m.sum)!=Math.sign(d)&&d)m.sum=0;m.sum=(m.sum||0)+d;const n=Math.trunc(m.sum+Math.sign(m.sum)*1e-6);m.sum-=n;return Math.sign(n)}
+function light(a){const b=ctl[a];b.classList.add('hit');clearTimeout(b.hit);b.hit=setTimeout(()=>b.classList.remove('hit'),300)}
+let logT=0;
+function onMidi(e){const[st,n=0,v=0]=e.data,type=st&0xf0;if(![0x80,0x90,0xb0].includes(type))return;const port=e.currentTarget||e.target||{},code=(type==0x80?st+16:st).toString(16)+' '+n,open=!$('midi').hidden;
+ const m=maps.find(m=>m.code==code&&(!m.port||m.port==port.id||m.name==port.name));
+ if(open&&performance.now()-logT>40){logT=performance.now();$('midiLog').textContent=`${port.name||'MIDI'} | ${[...e.data].map(x=>x.toString(16).padStart(2,'0')).join(' ')} | ${m?ACT[m.action][0]:'尚未配對'}`}
+ if(m&&m.mode=='button'&&(type==0x80||!v))m.down=false;
+ if(learning){const mode=type==0x80?null:detect(type,code,v);if(!mode){if(learning.seen.size&&!$('learnStatus').textContent.endsWith('…'))$('learnStatus').textContent+='　收到了，再多轉一點…';return}
+  const a=learning.action,used=maps.find(q=>q.code==code&&q.action!=a&&(!q.port||q.port==port.id)),x={action:a,mode,code,port:port.id,name:port.name};
+  if(mode!='button'){const l=learning.seen.get(code),q=l.at(-1);x.dir=mode=='absolute'?Math.sign(q-l[0])||1:mode=='offset'?Math.sign(q-64):q<64?1:-1}
+  maps=maps.filter(q=>q.action!=a&&q!=used);maps.push(x);keepMaps();learning=null;x.down=mode=='button';
+  if(seq){seq.codes.set(a,code);seq.i++;stepLearn(`✓ ${ACT[a][0]}好了。`);return}
+  sayLearn(`✓ ${spoken(a)}配對完成！${used?spoken(used.action)+'原本用同一個，已取消，請重新配對。':'再動一次，圖上會亮。'}`,true);return}
+ if(!m)return;
+ if(m.mode!='button'){const d=turn(m,v);if(open){light(m.action);if(d)ctl.knob.style.setProperty('--v',((parseFloat(ctl.knob.style.getPropertyValue('--v'))||0)+d*30))}else if(d)nav(d);return}
+ // 按鍵可能送 Note，也可能送 CC；只在按下的瞬間動作一次
+ const on=type==0x90?v>0:type==0xb0&&v>=64;if(!on){m.down=false;return}if(type==0xb0&&m.down)return;m.down=true;
+ if(open){light(m.action);return}const a=m.action;
+ if(a.length==2&&a[0]=='p'){press(+a[1],e.timeStamp,type==0x90?v/127:.8);return}
+ if(a=='prev')nav(-1);if(a=='next')nav(1);if(a=='ok')confirmSel();if(a=='drop')navItems().length?confirmSel():dropGo();
+ if(a=='pause'&&G&&!pickOpen&&$('end').hidden)pause(!paused)}
+function state(t,h){$('midiState').textContent=t;$('midiHelp').textContent=h}
+function devices(){const n=inputs();n.forEach(i=>{i.onmidimessage=onMidi;if(i.connection=='closed'&&i.open)i.open().catch(()=>state('無法開啟控制器','請先關閉其他 DJ 軟體，再按一次「連接控制器」。'))});$('devices').textContent=n.length?n.map(i=>i.name).join('、'):'未找到 MIDI 輸入裝置';
+ if(!n.length)state('找不到控制器','檢查電源和 USB。Mac 可以打開「音訊 MIDI 設定」，在「視窗」選「顯示 MIDI 工作室」，確認裝置在線。');
+ else state('已連接：'+n.map(i=>i.name).join('、'),ORDER.every(mapOf)?'都配好了。動一下控制器，圖上會亮就可以開始玩。':'按「依序學習」，照提示一個一個動控制器就好。');
+ $('midiBtn').textContent=n.length?'控制器設定（已連接）':'控制器設定';board()}
+async function connect(){if(!navigator.requestMIDIAccess){state('這個瀏覽器不能用控制器','請用 Mac 上的 Chrome 或 Edge 打開遊戲網址。Safari 不支援。');return}
+ state('正在連接','請允許瀏覽器使用 MIDI 裝置。');try{midi=await navigator.requestMIDIAccess({sysex:false})}catch{state('沒有取得 MIDI 權限','請用 Chrome 直接打開遊戲網址，點網址列左側的網站設定，允許 MIDI，再重新整理。');return}
+ midi.onstatechange=devices;devices()}
+function openMidi(){$('midi').hidden=false;board();if(!midi)connect();else devices()}
+function closeMidi(){stopLearn();$('midi').hidden=true;document.activeElement?.blur()}
+$('midiBtn').onclick=$('relearn').onclick=openMidi;$('midiConnect').onclick=connect;$('midiClose').onclick=closeMidi;
+$('flip').value=cfg.flip?1:0;$('flip').onchange=e=>{cfg.flip=+e.target.value;save()};$('step').value=cfg.step||1;$('step').onchange=e=>{cfg.step=+e.target.value;save()};
+// 之前允許過就自動連上，不用每次都按
+navigator.permissions?.query({name:'midi'}).then(p=>{if(p.state=='granted'&&maps.length&&!midi)connect()}).catch(()=>{});
+
+/* ---------- 用旋鈕或方向鍵選卡片與按鈕 ---------- */
+let sel=null;
+const dropKey=()=>inputs().length&&mapOf('drop')?'控制器的 DROP 鍵':'';
+function navItems(){if(pickOpen)return[...$('cards').children].filter(b=>!b.disabled);const o=['menu','end','title'].find(i=>!$(i).hidden);return o?[...$(o).querySelectorAll('button')].filter(b=>b.offsetParent&&!b.disabled):[]}
+function mark1(b){$('cards').classList.toggle('nav',!!b);sel?.classList.remove('sel');sel=b||null;if(b){b.classList.add('sel');b.scrollIntoView({block:'nearest'})}}
+function nav(d){const l=navItems();if(!l.length)return;const i=l.indexOf(sel);mark1(l[i<0?(d>0?0:l.length-1):(i+d+l.length)%l.length]);if(ac?.state=='running')osc('triangle',hz(69+[0,3,7,10,12,15,19,22][l.indexOf(sel)%8]),ac.currentTime,.07,.12)}
+function confirmSel(){const l=navItems();if(!l.length||pickOpen&&performance.now()<pickOpen||!$('end').hidden&&performance.now()<endLock)return;if(!l.includes(sel)){mark1(l[0]);return}
+ if(!navigator.userActivation?.hasBeenActive&&!$('title').hidden){$('midiMsg').textContent='先用滑鼠點一下畫面，瀏覽器才會讓遊戲發出聲音。';return}const b=sel;mark1(null);b.click()}
+function navHint(){const k=inputs().length&&(mapOf('knob')||mapOf('next'));$('pickHint').hidden=!k;$('pickHint').textContent=mapOf('ok')?'轉旋鈕選，按「確認」決定。也可以直接按 PAD。':'轉旋鈕選，按 DROP 決定。也可以直接按 PAD。';return k}
 
 /* ---------- 流程 ---------- */
 let pickOpen=0,offers=[],endLock=0,coachN={},run=null,onPick=null;
@@ -595,8 +685,8 @@ function boot(mode){unDemo();
 function ask(title,items,cb,{text='',map=false,wait=700,pads=0}={}){$('cards').className=pads?'eight':'';
  offers=items;onPick=cb;$('pickT').textContent=title;$('pickP').textContent=text;$('pickP').hidden=!text;$('mapBox').innerHTML=map?drawMap():'';
  $('cards').innerHTML=items.map((a,i)=>`<button class="card"${a.off?' disabled':''}${a.c?` style="border-bottom:6px solid ${a.c}"`:''}><kbd>${KEYS[i]}</kbd>${a.tag?`<i>${a.tag}</i>`:''}<b>${a.n}</b><span>${a.d}</span>${a.m?`<em>${a.m}</em>`:''}</button>`).join('');
- [...$('cards').children].forEach((b,i)=>b.onclick=()=>choose(i));$('pick').hidden=false;pickOpen=performance.now()+wait;build()}
-function choose(i){if(!pickOpen||offers[i].off)return;const o=offers[i],f=onPick;pickOpen=0;$('pick').hidden=true;document.activeElement?.blur();f(o,i);build()}
+ [...$('cards').children].forEach((b,i)=>b.onclick=()=>choose(i));$('pick').hidden=false;pickOpen=performance.now()+wait;build();mark1(navHint()?navItems()[0]:null)}
+function choose(i){if(!pickOpen||offers[i].off)return;const o=offers[i],f=onPick;pickOpen=0;mark1(null);$('pick').hidden=true;document.activeElement?.blur();f(o,i);build()}
 const build=()=>{padTags();$('build').innerHTML=G?(RULE[G.kit]?`<b style="color:${SKIN[G.kit].c}">${KITS.find(k=>k.st==G.kit).n}</b><b id="rn">${RULE[G.kit].n}${G.act?' 進化':''}</b>`:'')+ABIL.filter(a=>G.has(a.id)).map(a=>a.n+(G.has(a.id)>1?' 2 級':'')).join('<br>'):''};
 function ability(title,rare,text){const o=G.offer(rare).map(a=>({...a,tag:a.lv>1?'2 級':a.up?'升級':''}));if(!rare||o.length<3)o[Math.min(2,o.length)]={...G.offerMod(),tag:'改造 PAD'};
  ask(title,o,a=>{if(a.mod)place(a);else{G.gain(a.id,a.lv);route()}},{text})}
@@ -814,18 +904,18 @@ function hud(ms,pos,near){
  if(!G)return;
  bar('hp',G.hp/G.hpMax);bar('st',G.stab/100);bar('chg',G.charge/G.cap());bar('drop',G.gauge/100);set('stV',Math.ceil(G.stab));set('chV',G.charge);
  if(shown.low!==G.stab<30){shown.low=G.stab<30;$('st').firstElementChild.style.background=shown.low?'#ff4538':''}
- const full=G.gauge>=100;$('drop').classList.toggle('full',full);set('dropT',G.drop?(G.inDrop(pos)?'盡情亂打！':'準備…'):full?(W<500?'DROP！':'DROP：空白鍵'):'DROP '+Math.floor(G.gauge)+'%');
+ const full=G.gauge>=100;$('drop').classList.toggle('full',full);set('dropT',G.drop?(G.inDrop(pos)?'盡情亂打！':'準備…'):full?(W<500?'DROP！':dropKey()?'放 DROP！':'DROP：空白鍵'):'DROP '+Math.floor(G.gauge)+'%');
  const cb=G.streak>1?`<b>${G.streak}</b>連擊　傷害 ×${1+.25*G.level}`:'';if(shown.cb!==cb){shown.cb=cb;$('combo').innerHTML=cb}
  let h='';if(G.state=='fight'){const b=Math.floor(pos/16)-G.startBar;
   if(G.drop)h=G.inDrop(pos)?`放手打！${G.drop.n} 下，打越多收尾越痛`:'蓄力中…';
   else if(G.duel&&noteT>ms)h=noteS;
-  else if(full&&!demo&&coachN.drop<2)h='集滿了！按空白鍵放 Drop，然後全部亂打';
+  else if(full&&!demo&&coachN.drop<2)h=`集滿了！按${dropKey()||'空白鍵'}放 Drop，然後全部亂打`;
   else if(noteT>ms)h=noteS;
   else if(G.fights==1){const n=G.stat.perfect+G.stat.good;h=n<6?'指針碰到紅色時，按 F':n<16?'圓點是你剛才打的音，它會自己再打一次':''}}
  if(shown.h!==h){shown.h=h;$('coach').textContent=h;$('coach').hidden=!h}}
 
 requestAnimationFrame(frame);
-window.__t={KITS,get sk(){return SKIN},get demo(){return demo},get clip(){return clip0},get master(){return master},get ac(){return ac},style,get near(){return shown},get G(){return G},now,press,get errs(){return errs},get run(){return run},go,choose,G2:()=>({fx:fx.length}),get picking(){return pickOpen}};
+window.__t={get maps(){return maps},get sel(){return sel?.textContent},nav,confirmSel,KITS,get sk(){return SKIN},get demo(){return demo},get clip(){return clip0},get master(){return master},get ac(){return ac},style,get near(){return shown},get G(){return G},now,press,get errs(){return errs},get run(){return run},go,choose,G2:()=>({fx:fx.length}),get picking(){return pickOpen}};
 }
 </script>
 </body>
