@@ -137,9 +137,10 @@ header{z-index:3!important;left:max(16px,calc(50% - 600px))!important;top:12px!i
 </div>
 <section class="over" id="title"><div class="sheet">
  <h1>亮哪顆，打哪顆</h1>
- <p>外框往內縮，貼到中間的框就按，整顆變亮的瞬間就是現在。<b style="color:#ff7a80">紅色</b>是攻擊，按了就擋下。<b style="color:#ffd34f">金色</b>是破綻，按了就反擊。打贏會拿到技能，自己決定裝在哪一顆 PAD。</p>
+ <p>整顆亮起來的就按，數字是順序，淡淡的是下一顆。<b style="color:#ff7a80">紅色</b>是攻擊，按了就擋下。<b style="color:#ffd34f">金色</b>是破綻，按了就反擊。打贏會拿到技能，自己決定裝在哪一顆 PAD。</p>
  <div class="row"><button class="btn go" id="start">開始玩</button><span>一局 5 站，約 4 分鐘</span></div>
- <div class="row" role="group" aria-label="難度"><button class="btn" data-mode="easy">輕鬆：92 BPM</button><button class="btn" data-mode="fast">快手：116 BPM，判定較嚴</button></div>
+ <div class="row" role="group" aria-label="難度"><button class="btn" data-mode="easy">輕鬆：慢慢來</button><button class="btn" data-mode="normal">標準：要跟準拍子</button><button class="btn" data-mode="fast">快手：更快更嚴</button></div>
+ <div class="row" role="group" aria-label="提示方式"><b>提示方式</b><button class="btn" data-tip="light">亮燈：亮了就按</button><button class="btn" data-tip="fall">短落下：碰到就按</button></div>
  <div class="row"><button class="btn" id="midiBtn">控制器設定</button><button class="btn" id="calBtn">拍子校正，約 10 秒</button><span>鍵盤也能玩，按鍵寫在每顆 PAD 上</span></div>
  <p id="midiMsg" role="status"></p>
  <details><summary>進階設定</summary><div class="row" role="group" aria-label="PAD 排列"><button class="btn" data-lay="six">左三右三，一排</button><button class="btn" data-lay="grid">每手兩排，共八顆</button></div></details>
@@ -173,7 +174,8 @@ header{z-index:3!important;left:max(16px,calc(50% - 600px))!important;top:12px!i
 const PADS=[
  {n:'大鼓',c:'#ff8a3c'},{n:'小鼓',c:'#ffc23d'},{n:'鈸',c:'#fff0a8'},{n:'貝斯',c:'#ff9fb6'},
  {n:'撥弦',c:'#6fe3c1'},{n:'主奏',c:'#5cc8ff'},{n:'和弦',c:'#f4f1e6'},{n:'電擊',c:'#c0b0ff'}];
-const MODES={easy:{bpm:92,perfect:.09,early:.24,late:.18,hp:.75,dmg:.17},fast:{bpm:116,perfect:.06,early:.17,late:.13,hp:1,dmg:.52}};
+// 輕鬆是「亮了就能按」：一次只亮一顆，到下一顆亮起前按下都算，準時只是加分
+const MODES={easy:{relax:1,bpm:80,perfect:.11,hp:1,dmg:1},normal:{bpm:92,perfect:.09,early:.24,late:.18,hp:.75,dmg:.17},fast:{bpm:116,perfect:.06,early:.17,late:.13,hp:1,dmg:.52}};
 // n 是每隻手開幾顆，m 是半小節幾下，figs 是會用的招式，picks 是打贏拿幾個技能
 const FIGHTS=[
  {n:1,m:2,hp:300,dmg:6,figs:['pong'],picks:1,foe:{n:'雜音仔',c:'#ff6a2b',sp:7,dent:1.2,eye:1},d:'左右輪流來，先抓到按下去的感覺'},
@@ -181,6 +183,14 @@ const FIGHTS=[
  {n:3,m:4,hp:1500,dmg:8,figs:['cross','sweep','pinch','pong'],picks:2,style:'wave',foe:{n:'快嘴',c:'#5cc8ff',sp:16,dent:1.12,eye:1},d:'新招式：對角和往內夾'},
  {n:4,m:4,hp:2500,dmg:9,figs:['circle','cross','pinch','updown','sweep'],picks:2,style:'acid',foe:{n:'雙槌',c:'#c0b0ff',sp:8,dent:1.28,eye:2},d:'八顆全開，看圖形整組記住'},
  {n:4,m:4,hp:4200,dmg:11,figs:['smash','circle','cross','pinch','updown'],picks:0,boss:1,style:'deep',foe:{n:'噪王',c:'#ffd34f',sp:13,dent:1.22,eye:3,crown:1,boss:1},d:'新招：掃三下，最後左右重擊'}];
+// 輕鬆模式的五站，和速度階梯。gap 是兩顆之間隔幾步；打穩往上走一階，失誤就退一階
+const RELAX=[
+ {n:1,hp:130,dmg:3,figs:['pong'],picks:1,top:1,floor:25,d:'PAD 亮了就按，不用急'},
+ {n:2,hp:330,dmg:4,figs:['pong','sweep'],picks:2,top:2,floor:10,d:'每手多一顆。亮哪顆按哪顆'},
+ {n:2,hp:560,dmg:5,figs:['sweep','pong','updown'],picks:1,top:3,d:'打穩了會慢慢加快，失誤就放慢'},
+ {n:3,hp:900,dmg:6,figs:['roll','sweep','pong','circle'],picks:2,top:4,d:'每手三顆全開'},
+ {n:3,hp:1500,dmg:7,figs:['hop','roll','sweep','pong','circle'],picks:0,top:4,d:'最後一站，跟著鼓聲打更痛'}];
+const PACE=[{gap:8,bpm:80},{gap:8,bpm:92},{gap:8,bpm:104},{gap:4,bpm:80},{gap:4,bpm:92}];
 // 每個提示都提早一樣多步出現
 const LEAD=8;
 const FIG={updown:'上下敲',circle:'繞圈',cross:'對角',pong:'左右開弓',sweep:'掃過去',mirror:'左右一起',pinch:'往內夾',hop:'跳格',roll:'來回',smash:'掃完重擊'};
@@ -197,21 +207,21 @@ const LAY={
  six:{use:[1,2,3,4,5,6],keys:['','S','D','F','J','K','L',''],rows:[[1,2,3,4,5,6]],mir:p=>7-p,open:[[3,2,1],[4,5,6]],adj:p=>[p-1,p+1].filter(q=>q>0&&q<7&&(q>3)==(p>3)),
   figs:['pong','sweep','mirror','pinch','hop','roll','smash'],
   hard:1.22, // 顆數少比較好按，漏擋就痛一點
-  plan:[{},{figs:['sweep','mirror','pong']},{figs:['roll','hop','pinch','sweep'],d:'每手三顆全開。新招式：來回和跳格'},{n:3,picks:1,figs:['hop','pinch','roll','sweep','pong'],d:'六顆都會用到，看路線整組記住'},{n:3,figs:['smash','hop','pinch','roll','sweep']}]},
+  plan:[{},{figs:['sweep','mirror','pong']},{figs:['roll','hop','pinch','sweep'],d:'每手三顆全開。新招式：來回和跳格'},{n:3,picks:1,figs:['hop','pinch','roll','sweep','pong'],d:'六顆都會用到，看數字照順序按'},{n:3,figs:['smash','hop','pinch','roll','sweep']}]},
  grid:{use:[0,1,2,3,4,5,6,7],keys:['W','E','S','D','U','I','J','K'],rows:[[2,3,6,7],[0,1,4,5]],figs:['pong','updown','circle','cross','sweep','mirror','pinch','smash'],mir:p=>[5,4,7,6,1,0,3,2][p],open:[[3,1,2,0],[6,4,7,5]],adj:p=>[p^1,p^2]}};
-const fightsOf=lay=>FIGHTS.map((f,i)=>({...f,dmg:f.dmg*(LAY[lay].hard||1),...LAY[lay].plan?.[i]}));
+const fightsOf=(lay,mode)=>FIGHTS.map((f,i)=>MODES[mode].relax?{...f,m:4,...RELAX[i]}:({...f,dmg:f.dmg*(LAY[lay].hard||1),...LAY[lay].plan?.[i]}));
 class Battle{
- constructor(mode,lay='six',rng=Math.random){this.m=MODES[mode];this.rng=rng;this.lay=LAY[lay];this.sd=60/this.m.bpm/4;this.sk=Array(8).fill(null);this.state='jam';this.next=0;this.ev=[];this.stab=100;this.gauge=0;this.act=0;this.seen={};this.startBar=0;this.hp=this.hpMax=1;this.n=1;this.wide=1;this.setOpen(1);this.level=this.streak=0;
+ constructor(mode,lay='six',rng=Math.random){this.m=MODES[mode];this.rx=!!this.m.relax;this.pace=0;this.rng=rng;this.lay=LAY[lay];this.sd=60/this.m.bpm/4;this.sk=Array(8).fill(null);this.state='jam';this.next=0;this.ev=[];this.stab=100;this.gauge=0;this.act=0;this.seen={};this.startBar=0;this.hp=this.hpMax=1;this.n=1;this.wide=1;this.setOpen(1);this.level=this.streak=0;
   this.tr=PADS.map(()=>Array(16).fill(null));this.stat={perfect:0,good:0,off:0,block:0,hurt:0,crit:0,miss:0,full:0,drops:0,maxDrop:0,maxCombo:0,dmg:0,byPad:Array(8).fill(0)};this.clear();
   // 以下只給聲音引擎用
   this.mod=Array(8).fill(null);this.noise=Array(16).fill(null);this.bid=null;this.rl=[]}
  has(){return 0} on(){return 0} calling(){return false} together(){return 0} gap(){return 1}
- clear(){this.cues=[];this.halves=[];this.gen=0;this.k=0;this.fig=null;this.drop=null;this.burn=0;this.shield=0;this.sh=0;this.bomb=0;this.empty=0;this.broken=-1}
+ clear(){this.cues=[];this.halves=[];this.gen=0;this.k=0;this.fig=null;this.drop=null;this.burn=0;this.shield=0;this.sh=0;this.bomb=0;this.empty=0;this.broken=-1;this.rq=[];this.last={}}
  emit(t,o={}){this.ev.push({t,...o})} take(){const e=this.ev;this.ev=[];return e}
  setOpen(n){this.n=n;this.open=Array(8).fill(false);this.lay.open.forEach(l=>l.slice(0,n).forEach(p=>this.open[p]=true))}
  rows(){return this.lay.rows.map(r=>r.filter(p=>this.open[p])).filter(r=>r.length)}
  res(p){const a=this.sk[p],b=this.sk[this.lay.mir(p)];return!!(a&&b&&a.id==b.id)}
- begin(pos,f){this.f=f;this.foe=f.foe;this.figs=f.figs.filter(x=>this.lay.figs.includes(x));this.clear();this.setOpen(f.n);this.hp=this.hpMax=Math.round(f.hp*this.m.hp);this.startBar=Math.ceil(pos/16+.6);this.gen=this.startBar*16;this.state='fight';this.emit('foe',{f})}
+ begin(pos,f){this.f=f;this.foe=f.foe;this.figs=f.figs.filter(x=>this.lay.figs.includes(x));this.clear();this.setOpen(f.n);this.hp=this.hpMax=Math.round(f.hp*this.m.hp);this.startBar=Math.ceil(pos/16+.6);this.gen=this.startBar*16+(this.rx?8:0);if(this.rx){this.pace=Math.min(this.pace,f.top);this.good=0;this.bad=[]}this.state='fight';this.emit('foe',{f})}
  pick(a){return a[this.rng()*a.length|0]}
  // 一組招式：每一格是同時要按的 PAD
  make(kind){const m=this.f.m,R=this.pick(this.rows()),mir=this.lay.mir,flip=this.rng()<.5,L=R.filter(p=>p<4),out=[];
@@ -229,18 +239,35 @@ class Battle{
   if(kind=='mirror'){const l=[...L];for(let i=0;i<2;i++){const p=l.length>1?l.splice(this.rng()*l.length|0,1)[0]:l[0];out.push([p,mir(p)])}}
   return{kind,g:out}}
  // 四小節一組：淡影示範、準備、擋、打、擋、打、擋、追擊。看熟的招式不再示範，直接多擋一輪
- half(){const k=this.k++%8,s=this.gen;if(k==0)this.demo=false;this.gen+=8;if(k==0){let q=this.figs.filter(x=>x!=this.fig?.kind);const nw=q.find(x=>!this.seen[x]);const kind=nw||this.pick(q.length?q:this.figs);this.fig=this.make(kind);this.seen[kind]=(this.seen[kind]||0)+1}
+ half(){if(this.rx)return this.easy();const k=this.k++%8,s=this.gen;if(k==0)this.demo=false;this.gen+=8;if(k==0){let q=this.figs.filter(x=>x!=this.fig?.kind);const nw=q.find(x=>!this.seen[x]);const kind=nw||this.pick(q.length?q:this.figs);this.fig=this.make(kind);this.seen[kind]=(this.seen[kind]||0)+1}
   const F=this.fig,type=k==0&&(this.demo=this.seen[F.kind]<3&&!(this.f.boss&&this.seen[F.kind]>1))?'show':k==1&&this.demo?'wait':k%2?'gold':'red',t=type,g=t=='gold'&&k<7?[...F.g].reverse():F.g,gap=8/g.length;
-  const H={s,t,kind:F.kind,g:g.map((p,i)=>({s:s+i*gap,p})),left:0,bad:0,first:k==0};this.halves.push(H);
-  if(t=='red'||t=='gold')H.g.forEach(e=>e.p.forEach(p=>{H.left++;this.cues.push({s:e.s,p,red:t=='red',H})}))}
+  const H={s,t,kind:F.kind,g:g.map((p,i)=>({s:s+i*gap,p})),left:0,bad:0,first:k==0,all:g.flatMap((l,i)=>l.map(p=>({p,n:i+1})))};this.halves.push(H);
+  if(t=='red'||t=='gold')H.g.forEach((e,i)=>e.p.forEach(p=>{H.left++;this.cues.push({s:e.s,p,n:i+1,red:t=='red',H})}))}
+ // 輕鬆模式：一組招式一顆一顆亮，先整組擋，再照原路打回去
+ easy(){if(!this.rq.length){let q=this.figs.filter(x=>x!=this.fig?.kind);this.fig=this.make(this.pick(q.length?q:this.figs));const g=this.fig.g.map(x=>x[0]),mk=(t,l,pair)=>{const H={t,kind:this.fig.kind,g:[],left:l.length,bad:0,pair,all:l.map((p,i)=>({p,n:i+1}))};l.forEach((p,i)=>this.rq.push({p,H,n:i+1}));return H};mk('gold',[...g].reverse(),mk('red',g))}
+  const gap=PACE[this.pace].gap;for(let i=0;i<8;i+=gap){const x=this.rq.shift();if(!x)break;const s=this.gen+i,on=s-gap/2,H=x.H;if(H.s===undefined){H.s=on;this.halves.push(H)}this.cues.push({s,on,p:x.p,n:x.n,red:H.t=='red',H})}this.gen+=8}
+ // 一顆的期限是下一顆亮起，再多給 0.25 秒，手慢一點也來得及
+ due(i){const q=this.cues[i],n=this.cues[i+1];return Math.max(n?n.on:0,q.s+Math.min(4,q.s-q.on))+.25/this.sd}
+ setPace(n,pos){const up=n>this.pace;this.pace=n;this.good=0;this.bad=[];if(!up){const st=Math.ceil((pos+6)/8)*8;if(st<this.gen&&!this.drop){this.cues=this.cues.filter(q=>q.s<st);this.halves=this.halves.filter(h=>h.s<st-4);this.rq=[];this.gen=st}}this.emit('pace',{up,bpm:PACE[n].bpm})}
+ steady(ok,pos){this.bad.push(!ok);if(this.bad.length>5)this.bad.shift();if(ok){if(++this.good>=8&&this.pace<this.f.top)this.setPace(this.pace+1,pos)}else{this.good=0;if(this.pace&&this.bad.filter(Boolean).length>1)this.setPace(this.pace-1,pos)}}
+ tap(p,pos){const q=this.cues.find(q=>!q.hit&&!q.miss&&q.p==p&&pos>=q.on-.3/this.sd);
+  if(q){const err=(pos-q.s)*this.sd;this.last[p]=pos;return this.land(q,p,err,Math.abs(err)<=this.m.perfect?'perfect':'good',pos)}
+  const lit=this.cues.findLast(q=>pos>=q.on);if(!lit||this.quiet(Math.round(pos)))return{g:'jam'};
+  // 剛按中或剛換顆時的手滑不算；同一段多按到第三下就是亂按
+  lit.x=(lit.x||0)+1;if(lit.x<3&&(lit.hit||lit.miss||pos<lit.on+.12/this.sd||pos-this.last[p]<.4/this.sd))return{g:'jam'};
+  // 按錯顆：輕扣一點，亮著的那顆還是可以按
+  this.last[p]=pos;this.stat.off++;this.streak=0;this.emit('judge',{g:'off',p,wrong:1});this.lose(lit.x>2?4:2,'wrong');return{g:'off'}}
+ view(pos,fall){const at=q=>fall?q.s-.05/this.sd:this.rx?q.on:q.s-this.m.early*this.wide/this.sd;let now=[],next=[],a=null,b=null;
+  for(const q of this.cues){if(at(q)<=pos){if(a!==q.s){a=q.s;now=[]}now.push(q)}else if(q.s-pos<=12){if(b===null)b=q.s;if(q.s==b)next.push(q);else break}else break}
+  const live=q=>!q.hit&&!q.miss;return{now:now.filter(live),next:next.filter(live)}}
  // 接下來要按的，最多回傳 n 個時間點
- soon(pos,n=5,look=LEAD){const o=[];for(const q of this.cues){if(q.hit||q.miss||q.s-pos>look||q.s-pos<-1.2)continue;let e=o.find(x=>x.s==q.s);if(!e){if(o.length>=n)break;o.push(e={s:q.s,l:[]})}e.l.push(q)}return o}
+ soon(pos,n=5,look=LEAD){if(this.rx){const q=this.cues.findLast(q=>q.on<=pos);return q&&!q.hit&&!q.miss?[{s:q.s,l:[q]}]:[]}const o=[];for(const q of this.cues){if(q.hit||q.miss||q.s-pos>look||q.s-pos<-1.2)continue;let e=o.find(x=>x.s==q.s);if(!e){if(o.length>=n)break;o.push(e={s:q.s,l:[]})}e.l.push(q)}return o}
  inDrop(p){return!!this.drop&&p>=this.drop.start-.4&&p<this.drop.end-.4}
  quiet(s){return!!this.drop&&s>=this.drop.start-4&&s<this.drop.end}
  loops(p,s){const n=this.tr[p][((s%16)+16)%16];return n&&n.from<=s?[{n,k:n.k>1?1.2:.8}]:[]}
  mult(){return 1+.15*this.level}
  hurt(d,o={}){if(this.state!='fight')return;this.hp-=d;this.stat.dmg+=d;if(this.drop){this.drop.total+=d;this.stat.maxDrop=Math.max(this.stat.maxDrop,this.drop.total)}this.emit('dmg',{d,...o});if(this.hp<=0){this.hp=0;this.state=this.f.boss?'win':'pick';this.drop=null;this.gauge=Math.min(this.gauge,70);this.tr.forEach(r=>r.fill(null));this.cues=[];this.halves=[];this.emit(this.state)}}
- lose(d,why){if(this.state!='fight')return;if(why=='atk'&&this.shield>0){this.shield--;this.emit('saved');return}this.stab=Math.max(0,this.stab-d);this.emit('hurt',{d,why});if(!this.stab){this.state='lose';this.drop=null;this.emit('lose')}}
+ lose(d,why){if(this.state!='fight')return;if(why=='atk'&&this.shield>0){this.shield--;this.emit('saved');return}this.stab=Math.max(this.f.floor||0,this.stab-d);this.emit('hurt',{d,why});if(!this.stab){this.state='lose';this.drop=null;this.emit('lose')}}
  addG(g){if(!this.drop)this.gauge=Math.min(100,this.gauge+g)}
  // 技能：按到哪顆就發動，旁邊那顆跟著動四成，左右對稱裝同一種就加倍
  cast(p,k){this.one(p,k);for(const q of this.lay.adj(p))if(this.open[q]&&this.sk[q])this.one(q,k*.4,p)}
@@ -252,6 +279,7 @@ class Battle{
   if(x.id=='bomb'){this.bomb+=w;if(this.bomb>=3){this.bomb-=3;const l=[];let d=12;for(let q=0;q<8;q++)for(let i=0;i<16;i++){const n=this.tr[q][i];if(n){d+=7*n.k;l.push(q);this.tr[q][i]=null}}this.emit('boom',{p,list:[...new Set(l)]});this.hurt(d*m,{p,boom:1})}}}
  hit(p,pos){const free=this.inDrop(pos);if(!this.open[p])return{g:'lock'};if(this.state!='fight')return{g:'jam'};
   if(free){const s=Math.round(pos),D=this.drop;if(D.last[p]==s)return{g:'dup'};D.last[p]=s;D.n++;this.tr[p][((s%16)+16)%16]={from:D.end,life:2,k:1};this.emit('judge',{g:'perfect',p,free:1});this.hurt(6*this.mult(),{p,live:1});this.cast(p,.6);return{g:'perfect'}}
+  if(this.rx)return this.tap(p,pos);
   let q=null;for(const e of this.cues)if(e.p==p&&!e.hit&&!e.miss&&(!q||Math.abs(e.s-pos)<Math.abs(q.s-pos)))q=e;
   const err=q?(pos-q.s)*this.sd:9,ae=Math.abs(err),W=this.wide;
   if(err<0?ae>this.m.early*W:ae>this.m.late*W){ // 空打：偶爾沒關係，亂按會扣血
@@ -260,17 +288,19 @@ class Battle{
    if(q&&err<0&&ae<.5){q.early=1;this.stat.off++;this.emit('judge',{g:'off',p,err});return{g:'off',err}}
    const z=this.cues.find(e=>e.p==p&&e.miss&&!e.told&&(pos-e.s)*this.sd<.45);if(z){z.told=1;this.emit('judge',{g:'off',p,err:(pos-z.s)*this.sd});return{g:'off',err:(pos-z.s)*this.sd}}
    this.stat.off++;this.streak=0;this.empty++;this.emit('judge',{g:'off',p});if(this.empty>2)this.lose(5*this.m.dmg,'mash');return{g:'off'}}
-  const g=ae<=this.m.perfect*W?'perfect':'good',P=g=='perfect',w=P?1:.65;q.hit=g;this.stat[g]++;this.stat.byPad[p]++;this.streak++;this.stat.maxCombo=Math.max(this.stat.maxCombo,this.streak);if(this.streak%12==0&&this.level<4){this.level++;this.emit('level')}
+  return this.land(q,p,err,ae<=this.m.perfect*W?'perfect':'good',pos)}
+ land(q,p,err,g,pos){const P=g=='perfect',w=this.rx?P?1.4:1:P?1:.65;q.hit=g;this.stat[g]++;this.stat.byPad[p]++;this.streak++;this.stat.maxCombo=Math.max(this.stat.maxCombo,this.streak);if(this.streak%12==0&&this.level<4){this.level++;this.emit('level')}
   const e=this.sk[p]?.id=='echo',ek=e?(this.res(p)?4:2.5)*(this.sk[p].lv>1?1.4:1):1;this.tr[p][((q.s%16)+16)%16]={from:q.s+16,life:e?5:3,k:ek};
-  this.emit('judge',{g,p,err,red:q.red});this.addG(P?1.7:1);const H=q.H;H.left--;
-  if(q.red){this.stat.block++;this.emit('block',{p});this.hurt(4*w*this.mult(),{p,live:1});if(!H.left&&!H.bad){this.broken=H.s+8;this.stat.full++;this.stab=Math.min(100,this.stab+3);this.emit('break',{s:H.s+8})}}
-  else{this.stat.crit++;const b=this.broken==H.s||this.broken==H.s-8&&H.t=='gold';this.hurt(11*w*(b?1.8:1)*this.mult(),{p,live:1,crit:1,b})}
-  if(this.state=='fight')this.cast(p,w);return{g,err}}
+  this.emit('judge',{g,p,err,red:q.red});this.addG((P?1.7:1)*(this.rx?3:1));const H=q.H;H.left--;
+  if(q.red){this.stat.block++;this.emit('block',{p});this.hurt(4*w*this.mult(),{p,live:1});if(!H.left&&!H.bad){this.broken=this.rx?-1:H.s+8;this.stat.full++;this.stab=Math.min(100,this.stab+(this.rx?8:3));this.emit('break',{s:H.s+8})}}
+  else{this.stat.crit++;const b=H.pair?!H.pair.bad&&!H.pair.left:this.broken==H.s||this.broken==H.s-8&&H.t=='gold';this.hurt(11*w*(b?1.8:1)*this.mult(),{p,live:1,crit:1,b})}
+  if(this.state=='fight')this.cast(p,w);if(this.rx&&this.state=='fight')this.steady(true,pos);return{g,err}}
  tryDrop(pos){if(this.gauge<100||this.drop||this.state!='fight'||pos<this.startBar*16)return false;let st=(Math.floor(pos/16)+1)*16;if(st-pos<6)st+=16;this.drop={start:st,end:st+16,total:0,n:0,last:{}};this.cues=this.cues.filter(q=>q.s<st-4);this.halves=this.halves.filter(h=>h.s<st-4);this.gen=st+16+LEAD;this.k=0;this.emit('build');return true}
  advance(pos){while(this.next<=pos){this.step(this.next);this.next++}
-  if(this.state!='fight')return;const w=this.m.late*this.wide/this.sd+.15;
-  for(const q of this.cues){if(q.s+w>pos)break;if(q.hit||q.miss)continue;q.miss=1;q.H.left--;q.H.bad++;this.streak=0;this.level=Math.max(0,this.level-1);if(q.red){this.stat.hurt++;this.emit('strike',{p:q.p,early:q.early});this.lose(this.f.dmg*this.m.dmg,'atk')}else{this.stat.miss++;this.emit('slip',{p:q.p,early:q.early})}if(this.state!='fight')return}
-  while(this.cues.length&&this.cues[0].s<pos-4)this.cues.shift();while(this.halves.length&&this.halves[0].s<pos-12)this.halves.shift()}
+  if(this.state!='fight')return;let late=0;const w=this.m.late*this.wide/this.sd+.15;
+  for(let i=0;i<this.cues.length;i++){const q=this.cues[i];if((this.rx?this.due(i):q.s+w)>pos)break;if(q.hit||q.miss)continue;q.miss=1;if(this.rx)late=1;q.H.left--;q.H.bad++;this.streak=0;this.level=Math.max(0,this.level-1);if(q.red){this.stat.hurt++;this.emit('strike',{p:q.p,early:q.early});this.lose(this.f.dmg*this.m.dmg,'atk')}else{this.stat.miss++;this.emit('slip',{p:q.p,early:q.early})}if(this.state!='fight')return}
+  if(late)this.steady(false,pos);
+  while(this.cues.length&&this.cues[0].s<pos-(this.rx?14:4))this.cues.shift();while(this.halves.length&&this.halves[0].s<pos-12)this.halves.shift()}
  step(s){if(this.state!='fight')return;const i=s%16;while(this.gen<s+24)this.half();if(s<this.startBar*16)return;if(i%8==0)this.empty=0;
   const H=this.halves.find(h=>s>=h.s&&s<h.s+8);if(H&&H.s==s)this.emit('half',{H});if(H&&H.t=='show'){const e=H.g.find(e=>e.s==s);if(e)this.emit('show',e)}
   const D=this.drop;if(D&&s==D.end){this.stat.maxDrop=Math.max(this.stat.maxDrop,D.total);const f=D.total*Math.min(.5,D.n*.02);this.emit('dropEnd',{total:D.total+f,n:D.n});this.drop=null;this.gauge=0;this.hurt(f,{volley:1});if(this.state!='fight')return}
@@ -280,7 +310,7 @@ class Battle{
  cards(){const l=Object.keys(SK),o=[];while(o.length<3)o.push(l.splice(this.rng()*l.length|0,1)[0]);return o}
  put(p,id){const x=this.sk[p];this.sk[p]={id,lv:x&&x.id==id?2:1}}
 }
-if(typeof module!='undefined')module.exports={LEAD,PADS,MODES,FIGHTS,FIG,SK,LAY,fightsOf,Battle};
+if(typeof module!='undefined')module.exports={LEAD,PACE,PADS,MODES,FIGHTS,FIG,SK,LAY,fightsOf,Battle};
 </script>
 <script>
 {
@@ -289,9 +319,9 @@ const $=i=>document.getElementById(i),CODES={six:[0,'KeyS','KeyD','KeyF','KeyJ',
 let cfg={mode:'easy',ofs:0,vol:80,calm:matchMedia('(prefers-reduced-motion:reduce)').matches,map:null},own={mode:'easy',ofs:0,cal:0,midi:{}};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('pl-loop')||'{}'))}catch{}try{Object.assign(own,JSON.parse(localStorage.getItem('pl-pad')||'{}'))}catch{}
 // 時間校正也自己存：別的版本調過的值，在這裡可能會讓人一直太早
-const shared=cfg.mode,ofs0=cfg.ofs;cfg.ofs=own.ofs||0;cfg.cal=own.cal;cfg.mode=MODES[own.mode]?own.mode:'easy';// 新的預設是左三右三；以前存過的排法不沿用，要在進階設定重選
+const shared=cfg.mode,ofs0=cfg.ofs;cfg.ofs=own.ofs||0;cfg.cal=own.cal;cfg.tip=own.tip=='fall'?'fall':'light';cfg.mode=own.rx&&MODES[own.mode]?own.mode:'easy';// 新的預設是左三右三；以前存過的排法不沿用，要在進階設定重選
 cfg.lay=own.six&&LAY[own.lay]?own.lay:'six';let midi0=cfg.midi;
-const save=()=>{try{const{lay,cal,...x}=cfg;if(cfg.midi)own.midi[lay]=cfg.midi;localStorage.setItem('pl-loop',JSON.stringify({...x,mode:shared,ofs:ofs0,midi:midi0}));localStorage.setItem('pl-pad',JSON.stringify({mode:cfg.mode,lay,ofs:cfg.ofs,cal,six:1,midi:own.midi}))}catch{}};
+const save=()=>{try{const{lay,cal,tip,...x}=cfg;if(cfg.midi)own.midi[lay]=cfg.midi;localStorage.setItem('pl-loop',JSON.stringify({...x,mode:shared,ofs:ofs0,midi:midi0}));localStorage.setItem('pl-pad',JSON.stringify({mode:cfg.mode,lay,ofs:cfg.ofs,cal,six:1,rx:1,tip:cfg.tip,midi:own.midi}))}catch{}};
 
 /* ---------- 聲音：全部即時合成 ---------- */
 let dry,hands=[],hushT=0,clip0,lift,ana,spec=new Uint8Array(64),bus=null,buses=[],duck,wet,dirt,hpf,ac,master,filt,nbuf,t0=0,sched=0,off=null;
@@ -433,7 +463,7 @@ function schedule(){
   const d=G.drop;
   if(d&&s>=d.start&&s<d.end){dropBar(s,t);const en=d.enc&&s<d.start+16&&d.enc.find(x=>x.i==i);if(en){play(en.pad,s,t,1,true);bell(chord(s)[0]+60+[0,7,12,3][en.i%4],t,.3,.14)}if(d.rec&&s>=d.start+16)d.rec.forEach(h=>h.i==15-i&&play(h.pad,s,t,.8));continue}
   if(G.quiet(s))continue;pulse(s,t);
-  for(const q of G.cues)if(q.s==s&&!q.hit){bus=dry;osc('triangle',q.red?520:880,t,.07,.2);bus=null;break}const wt=G.halves.find(h=>h.t=='wait'&&s>=h.s&&s<h.s+8);if(wt&&(s-wt.s)%2==0&&s>wt.s){bus=dry;osc('square',s-wt.s==6?1320:990,t,.05,.12);bus=null}const sh=G.halves.find(h=>h.t=='show'&&s>=h.s&&s<h.s+8),se=sh&&sh.g.find(e=>e.s==s);if(se)se.p.forEach(p=>play(p,s,t,.75));
+  for(const q of G.cues)if((G.rx?q.on:q.s)==s&&!q.hit){bus=dry;osc('triangle',q.red?520:880,t,.07,.2);bus=null;break}const wt=G.halves.find(h=>h.t=='wait'&&s>=h.s&&s<h.s+8);if(wt&&(s-wt.s)%2==0&&s>wt.s){bus=dry;osc('square',s-wt.s==6?1320:990,t,.05,.12);bus=null}const sh=G.halves.find(h=>h.t=='show'&&s>=h.s&&s<h.s+8),se=sh&&sh.g.find(e=>e.s==s);if(se)se.p.forEach(p=>play(p,s,t,.75));
  if(G.calling(s)){G.duel.notes.forEach(n=>{if(n.i==i){play(n.pad,s,t,1.1);osc('square',[90,140,320,70][n.pad],t,.16,.16)}});continue}
   if(G.bid&&G.bid.phase=='exam'&&i%4==0){bus=dry;osc('sine',70,t,.12,.5,40);osc('sine',62,t+G.sd*1.2,.1,.3,38);bus=null}
   if(G.state=='fight'){band(s,t,G.level);layers(s,t)}
@@ -461,8 +491,9 @@ function press(pad,ms,vel=1){
  const p=posAt(ms),r=G.hit(pad,p-cfg.ofs/1000/G.sd);if(r.g=='lock')return;
  pressed[pad]=performance.now();const s=Math.round(p);
  if(r.g=='off')nz(ac.currentTime,.1,.3,'bandpass',700);
- play(pad,s,ac.currentTime,(r.g=='off'?.45:1)*(.55+.45*vel),true);
- if(r.err!==undefined&&Math.abs(r.err)<.35){errs.push(r.err*1000+cfg.ofs);if(errs.length>24)errs.shift()}
+ // 輕鬆模式：按下先有一聲短響，樂音對齊到最近的半拍格，隨便按都在拍子上
+ if(G.rx&&r.g!='off'){const x=(ac.currentTime-t0)/G.sd,k=Math.ceil(x-.2);nz(ac.currentTime,.025,.22,'highpass',3500);play(pad,k,Math.max(ac.currentTime,t0+k*G.sd),.6+.4*vel,true)}else play(pad,s,ac.currentTime,(r.g=='off'?.45:1)*(.55+.45*vel),true);
+ if(!G.rx&&r.err!==undefined&&Math.abs(r.err)<.35){errs.push(r.err*1000+cfg.ofs);if(errs.length>24)errs.shift()}
  flush()}
 // 選卡時，左手最外、中間、右手各對應一張
 const pickKey=p=>offers.length<4?(cfg.lay=='six'?[0,0,1,2,0,1,2,2][p]:[0,1,0,1,2,2,2,2][p]):p;
@@ -577,12 +608,12 @@ function calEnd(){const f=cal.then;cal=null;cfg.cal=1;save();$('calUI').hidden=t
 // 每打完一站，依最近的手感再微調一點
 function autoOfs(){if(errs.length<12)return;const m=[...errs].sort((a,b)=>a-b)[errs.length>>1],d=(m-cfg.ofs)*.5;if(Math.abs(d)<8)return;cfg.ofs=Math.max(-200,Math.min(300,Math.round((cfg.ofs+d)/2)*2));errs=[];save();ui();G.tuned=d<0?'你習慣早一點按，判定已經幫你往前調':'你習慣晚一點按，判定已經幫你往後調'}
 // 連續跟不上就放慢並放寬，跟上了再加回來
-let rec=[],slow=0;function track(ok){rec.push(ok);if(rec.length>12)rec.shift();const bad=rec.filter(x=>!x).length;if(rec.length>7&&bad>=4&&slow<2)pace(slow+1);else if(rec.length==12&&!bad&&slow)pace(slow-1)}
+let rec=[],slow=0;function track(ok){if(G.rx)return;rec.push(ok);if(rec.length>12)rec.shift();const bad=rec.filter(x=>!x).length;if(rec.length>7&&bad>=4&&slow<2)pace(slow+1);else if(rec.length==12&&!bad&&slow)pace(slow-1)}
 function pace(n){const up=n<slow;slow=n;rec=[];G.wide=1+.15*n;retime(base*(1-.1*n));note(up?'跟上了，速度加回來':'放慢一點，慢慢來',3000)}
 let base=100;
-function start(){if(!cfg.cal){calStart(start);return}audio();ac.resume();const o=G;G=new Battle(cfg.mode,cfg.lay);t0=ac.currentTime+.25;sched=0;off=null;sync();errs=[];paused=false;dead=0;fx.length=0;motif=newMotif();run={i:-1,f:fightsOf(cfg.lay)};slow=0;style('base');
+function start(){if(!cfg.cal&&!MODES[cfg.mode].relax){calStart(start);return}audio();ac.resume();const o=G;G=new Battle(cfg.mode,cfg.lay);t0=ac.currentTime+.25;sched=0;off=null;sync();errs=[];paused=false;dead=0;fx.length=0;motif=newMotif();run={i:-1,f:fightsOf(cfg.lay,cfg.mode)};slow=0;style('base');
  hpf.frequency.cancelScheduledValues(0);hpf.frequency.value=20;lift.gain.cancelScheduledValues(0);lift.gain.value=.72;['title','end','menu','pick'].forEach(i=>$(i).hidden=true);pickOpen=0;placing=null;mark1(null);document.activeElement?.blur();fight()}
-function fight(){run.i++;const f=run.f[run.i],p=Math.max(0,now());G.act=f.boss?1:0;style(f.style||'base');base=MODES[cfg.mode].bpm+run.i*2;rec=[];slow=Math.min(slow,1);G.wide=1+.15*slow;retime(base*(1-.1*slow));G.begin(p,f);flush()}
+function fight(){run.i++;const f=run.f[run.i],p=Math.max(0,now());G.act=f.boss?1:0;style(f.style||'base');base=MODES[cfg.mode].bpm+run.i*2;rec=[];slow=Math.min(slow,1);G.wide=1+.15*slow;retime(base*(1-.1*slow));G.begin(p,f);if(G.rx)retime(PACE[G.pace].bpm);flush()}
 function retime(bpm){const T=ac.currentTime,p=(T-t0)/G.sd;G.sd=60/bpm/4;t0=T-p*G.sd}
 function ask(title,items,cb,{text='',wait=600}={}){offers=items;onPick=cb;$('pickT').textContent=title;$('pickP').textContent=text;$('pickP').hidden=!text;
  const ks=cfg.lay=='six'?['S','D','F']:['S','D','J'];$('cards').innerHTML=items.map((a,i)=>`<button class="card">${items.length>1?`<kbd>${ks[i]}</kbd>`:''}${a.art||''}<b>${a.n}</b><span>${a.d}</span></button>`).join('');
@@ -603,38 +634,39 @@ $('calSkip').onclick=calEnd;$('calBtn').onclick=$('calMenu').onclick=()=>{paused
 function home(){G=null;run=null;placing=null;ui();paused=false;ac?.suspend();['end','menu','pick'].forEach(i=>$(i).hidden=true);pickOpen=0;$('title').hidden=false}
 $('start').onclick=$('again').onclick=start;$('home').onclick=$('quit').onclick=home;$('pause').onclick=()=>!pickOpen&&!placing&&$('end').hidden&&pause(true);$('resume').onclick=()=>{pause(false);$('resume').blur()};$('apply').onclick=$('fix').onclick=applyFix;
 $('ofs').oninput=e=>{cfg.ofs=+e.target.value;save();ui()};$('vol').oninput=e=>{cfg.vol=+e.target.value;save();vol()};$('calm').onchange=e=>{cfg.calm=e.target.checked;save()};
-document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{cfg.mode=b.dataset.mode;save();ui()});document.querySelectorAll('[data-lay]').forEach(b=>b.onclick=()=>{cfg.lay=b.dataset.lay;loadMaps();save();ui()});
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{cfg.mode=b.dataset.mode;save();ui()});document.querySelectorAll('[data-tip]').forEach(b=>b.onclick=()=>{cfg.tip=b.dataset.tip;save();ui()});document.querySelectorAll('[data-lay]').forEach(b=>b.onclick=()=>{cfg.lay=b.dataset.lay;loadMaps();save();ui()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&!paused&&!pickOpen&&!placing&&$('end').hidden)pause(true)});
-function ui(){document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode==cfg.mode));document.querySelectorAll('[data-lay]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lay==cfg.lay));$('pads').className=cfg.lay;$('midiBoard').dataset.lay=cfg.lay;ORDER=orderOf();padEl.forEach((b,i)=>b.hidden=ctl['p'+i].hidden=!LAY[cfg.lay].use.includes(i));board();
+function ui(){document.querySelectorAll('[data-tip]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tip==cfg.tip));document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode==cfg.mode));document.querySelectorAll('[data-lay]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lay==cfg.lay));$('pads').className=cfg.lay;$('midiBoard').dataset.lay=cfg.lay;ORDER=orderOf();padEl.forEach((b,i)=>b.hidden=ctl['p'+i].hidden=!LAY[cfg.lay].use.includes(i));board();
  PADS.forEach((_,i)=>{ctl['p'+i].querySelector('small').textContent=LAY[cfg.lay].keys[i]});$('ofs').value=cfg.ofs;$('ofsV').textContent=cfg.ofs+' 毫秒';$('vol').value=cfg.vol;$('calm').checked=cfg.calm;size()}
 
 /* ---------- 畫面 ---------- */
 const cv=$('cv'),c=cv.getContext('2d'),RED='#ff525c',GOLD='#ffd34f',MINT='#56e6ce';
 const ICON={bolt:'M4-21-13 3H-2L-6 21 13-5H2Z',fire:'M0-21C3-11 14-7 14 6A14 14 0 0 1-14 6C-14-1-9-4-8-10-4-8-3-5-3-2 2-7 2-14 0-21Z',shield:'M0-20 17-14V0C17 11 9 17 0 21-9 17-17 11-17 0V-14Z',echo:'M0-20A20 20 0 1 0 .1-20ZM0-13A13 13 0 1 1-.1-13ZM0-7A7 7 0 1 0 .1-7Z',bomb:'M0-21 5-12 15-15 12-5 21 0 12 5 15 15 5 12 0 21-5 12-15 15-12 5-21 0-12-5-15-15-5-12Z',charge:'M-6-20H6V-15H12V20H-12V-15H-6ZM-6 0H-1V6H1V0H6V-3H1V-9H-1V-3H-6Z'},P2={};for(const k in ICON)P2[k]=new Path2D(ICON[k]);
-let W=0,H=0,foeR=60,MY=90,bandY=200,B=[],fx=[],dead=0,shake=0,flash=0,mad=0,hitE=0,shown={},half=null,lt=Array(8).fill(-1e9),gh=Array(8).fill(-1e9),ct=Array(8).fill(-1e9),pressed=PADS.map(()=>-1e9),knock={t:-1e9,x:0,y:0,p:1},flat=-1e9;
-function size(){const d=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0);const o=cv.getBoundingClientRect();B=padEl.map(b=>{const q=b.getBoundingClientRect();return{x:q.left-o.left,y:q.top-o.top,w:q.width,h:q.height}});const top=Math.min(...B.filter(b=>b.w).map(b=>b.y));foeR=Math.min(top*.27,H*.1,W*.13);MY=Math.max(foeR*1.6+4,(top-52)/2);bandY=top-28}
+let W=0,H=0,fallH=0,foeR=60,MY=90,bandY=200,B=[],fx=[],dead=0,shake=0,flash=0,mad=0,hitE=0,shown={},half=null,lt=Array(8).fill(-1e9),gh=Array(8).fill(-1e9),ct=Array(8).fill(-1e9),pressed=PADS.map(()=>-1e9),knock={t:-1e9,x:0,y:0,p:1},flat=-1e9;
+function size(){const d=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0);const o=cv.getBoundingClientRect();B=padEl.map(b=>{const q=b.getBoundingClientRect();return{x:q.left-o.left,y:q.top-o.top,w:q.width,h:q.height}});const top=Math.min(...B.filter(b=>b.w).map(b=>b.y));fallH=Math.min(Math.max(...B.map(b=>b.h))*.95,H*.24,top*.4);const up=falling()?top-fallH:top;foeR=Math.min(up*.27,H*.1,W*.13);MY=Math.max(foeR*1.6+4,(up-52)/2);bandY=up-28}
 new ResizeObserver(size).observe(cv);new ResizeObserver(size).observe($('pads'));document.fonts?.ready.then(size);
 const M=()=>({x:W/2,y:MY}),FR=()=>foeR,ctr=p=>[B[p].x+B[p].w/2,B[p].y+B[p].h/2];
 const add=o=>{if(fx.length<200)fx.push({t:performance.now(),...o})},say=(txt,o)=>add({k:'txt',txt,d:600,...o}),big=(txt,col)=>{fx=fx.filter(f=>!f.big);say(txt,{big:1,x:W/2,y:bandY,c:col,s:Math.min(34,W/(txt.length+2)),d:1100})};
 const spring=(u,p)=>u<0||u>320?0:Math.exp(-u/85)*Math.cos(u/38)*p*Math.min(1,u/12+.35);
 let noteT=0,noteS='';const note=(t,d)=>{noteS=t;noteT=performance.now()+d};
 function flush(){const m=M(),T=performance.now(),t=ac.currentTime;for(const e of G.take()){const p=e.p,[x,y]=typeof p=='number'?ctr(p):[m.x,m.y],[r0,x0]=chord(G.next);
- if(e.t=='judge'){const ok=e.g!='off';if(ok&&!e.free)track(1);fx=fx.filter(f=>f.judge!==p+1);if(!e.free)say(ok?(e.g=='perfect'?'PERFECT':e.err>0?'擋到了，稍晚':'擋到了，稍早').replace('擋到了',e.red?'擋到':'打到'):e.err===undefined?'沒有亮':e.err>0?'太晚':'太早，再按',{judge:p+1,x,y:B[p].y+B[p].h*.2,c:!ok?RED:'#fff',s:Math.min(22,B[p].w*.15),d:ok?420:750});
-  if(ok){add({k:'box',p,c:e.free?PADS[p].c:e.red?'#fff':GOLD,d:260});for(let k=0;k<(e.g=='perfect'?10:4);k++){const a=Math.random()*6.3,v=90+Math.random()*200;add({k:'bit',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,c:e.red?RED:e.free?PADS[p].c:GOLD,d:380})}if(e.g=='perfect')flat=T}else shake=Math.max(shake,4)}
+ if(e.t=='judge'){const ok=e.g!='off';if(ok&&!e.free)track(1);fx=fx.filter(f=>f.judge!==p+1);if(!e.free)say(G.rx&&e.g!='perfect'?ok?e.red?'擋下':'打中':'按錯顆':ok?(e.g=='perfect'?'PERFECT':e.err>0?'擋到了，稍晚':'擋到了，稍早').replace('擋到了',e.red?'擋到':'打到'):e.err===undefined?'沒有亮':e.err>0?'太晚':'太早，再按',{judge:p+1,x,y:B[p].y+B[p].h*.86,c:!ok?RED:'#fff',s:Math.min(22,B[p].w*.15),d:ok?420:750});
+  if(ok){add({k:'box',p,c:PADS[p].c,d:220});for(let k=0;k<(e.g=='perfect'?10:4);k++){const a=Math.random()*6.3,v=90+Math.random()*200;add({k:'bit',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,c:e.red?RED:e.free?PADS[p].c:GOLD,d:380})}if(e.g=='perfect')flat=T}else shake=Math.max(shake,4)}
  if(e.t=='block'){clank(false);knock={t:T,x:x<m.x?.7:-.7,y:-.6,p:1};add({k:'shot',x0:x,y0:y,x:m.x,y:m.y,c:'#fff',w:9,d:190})}
  if(e.t=='dmg'){hitE=1;if(e.crit){add({k:'shot',x0:x,y0:y,x:m.x,y:m.y,c:GOLD,w:e.b?20:11,d:210});knock={t:T,x:x<m.x?1:-1,y:-.5,p:e.b?1.6:1.1};shake=Math.max(shake,e.b?6:3)}if(e.loop)add({k:'shot',x0:x,y0:y,x:m.x,y:m.y,c:MINT,w:3,d:200});if(e.crit||e.boom||e.volley||e.bolt){const a=Math.random()*6.3;say(Math.max(1,Math.round(e.d)),{x:m.x+Math.cos(a)*foeR*.8,y:m.y+Math.sin(a)*foeR*.5,c:e.crit?GOLD:e.bolt?SK.bolt.c:'#fff',s:Math.min(38,17+Math.sqrt(e.d)*1.2)})}}
  if(e.t=='loop')lt[p]=T;
  if(e.t=='show')e.p.forEach(q=>gh[q]=T);
  if(e.t=='half'){half=e.H}
  if(e.t=='break'){run.brk=e.s;big('整組擋下！破綻 ×1.8',GOLD);bell(r0+60,t,.4,.12);bell(r0+67,t+.07,.4,.12)}
- if(e.t=='strike'||e.t=='slip'){track(0);fx=fx.filter(f=>f.judge!==p+1);say(e.early?'剛才太早了':'沒按到',{judge:p+1,x,y:B[p].y+B[p].h*.2,c:RED,s:Math.min(22,B[p].w*.15),d:750})}
- if(e.t=='strike'){hushed();mad=1;shake=14;flash=.5;add({k:'claw',p,d:360})}
+ if(e.t=='strike'||e.t=='slip'){track(0);fx=fx.filter(f=>f.judge!==p+1);say(e.early?'剛才太早了':G.rx?'漏掉了':'沒按到',{judge:p+1,x,y:B[p].y+B[p].h*.86,c:RED,s:Math.min(22,B[p].w*.15),d:750})}
+ if(e.t=='strike'){if(!G.rx)hushed();mad=1;shake=G.rx?6:14;flash=G.rx?.15:.5;add({k:'claw',p,d:360})}
  if(e.t=='slip')add({k:'miss',p,d:300});
  if(e.t=='saved'){big('護盾擋住了',SK.shield.c);osc('triangle',900,t,.3,.25,400)}
  if(e.t=='hurt'&&e.why=='mash')note('沒亮的 PAD 不要亂按，會扣血',2500);
  if(e.t=='cast'){ct[p]=T;const s=SK[e.id].c;if(e.by!==undefined)add({k:'zap',a:e.by,b:p,c:s,d:260});if(e.res)add({k:'zap',a:p,b:G.lay.mir(p),c:s,d:300,w:7});if(e.id=='bolt')add({k:'bolt',x0:x,y0:y,c:s,d:240,w:e.by===undefined?7:4,z:Math.random()*9});if(e.by===undefined){if(e.id=='bolt'){osc('sawtooth',1700,t,.13,.12,180)}if(e.id=='fire')nz(t,.25,.16,'bandpass',500,1800);if(e.id=='shield')bell(r0+55,t,.3,.07);if(e.id=='echo')bell(r0+60+x0[1],t+G.sd,.3,.07);if(e.id=='charge')osc('triangle',300,t,.16,.12,900)}}
  if(e.t=='boom'){boomS();shake=14;e.list.forEach(q=>{const[a,b]=ctr(q);add({k:'ring',x:a,y:b,r:B[q].w*.7,c:SK.bomb.c,d:380,w:14});add({k:'shot',x0:a,y0:b,x:m.x,y:m.y,c:SK.bomb.c,w:12,d:260})});big('全部引爆！',SK.bomb.c)}
  if(e.t=='foe'){dead=0;half=null;$('foeName').textContent=e.f.foe.n;$('foeInfo').textContent=`第 ${run.i+1} 站，共 5 站`;big(e.f.foe.n,'#fff');note(G.tuned||e.f.d,6000);G.tuned=''}
+ if(e.t=='pace'){retime(e.bpm);note(e.up?'打得很穩，加快一點':'放慢一點，慢慢來',3000)}
  if(e.t=='build'){half=null;big('準備 DROP',GOLD)}
  if(e.t=='drop'){shake=14;say('DROP',{x:W/2,y:bandY-20,c:'#171314',s:Math.min(100,W*.16),d:900})}
  if(e.t=='dropEnd'){lift.gain.cancelScheduledValues(t);lift.gain.setTargetAtTime(.72,t,.15);big(`${e.n} 連打，合計 ${Math.round(e.total)}`,GOLD);shake=18;osc('sine',90,t,1,.9,24);nz(t,1,.45,'lowpass',6000,200)}
@@ -660,16 +692,17 @@ function foe(pos,ms){ // 喇叭怪：身體隨拍子鼓動，眼睛跟著指針�
  if(F.crown){c.fillStyle='#ff6a2b';c.beginPath();c.moveTo(-r*.5,-r*.8);[-.5,-.25,0,.25,.5].forEach((x,k)=>c.lineTo(x*r,-r*(k%2?.95:1.3)));c.lineTo(r*.5,-r*.8);c.fill()}
  c.restore()}
 
-// d 是還有幾步。越近越亮，但到點之前絕不變白、也不整顆填滿
-const TB=.3;function cue(p,d,col){const b=B[p],[x,y]=ctr(p),r=Math.min(18,b.w*.12),u=Math.max(0,Math.min(1,1-d/LEAD)),sd=G?G.sd:BEAT/4,now=d<=.12&&d*sd>-.13,w=b.w,h=b.h,k=TB+(.485-TB)*(1-u),fr=(q,l)=>{c.lineWidth=l;rr(x-w*q,y-h*q,w*2*q,h*2*q,r*q*2);c.stroke()};
- if(now){c.globalAlpha=1;c.fillStyle='#fff';rr(b.x,b.y,w,h,r);c.fill();c.fillStyle=col;rr(b.x+8,b.y+8,w-16,h-16,r*.7);c.fill();return}
- const al=d<0?.4:.25+.75*u*u;c.globalAlpha=al*.3;c.fillStyle=col;rr(b.x,b.y,w,h,r);c.fill();c.globalAlpha=al*.8;c.strokeStyle=col;fr(TB,3);if(d>0){c.globalAlpha=al;fr(k,Math.max(5,w*.045))}c.globalAlpha=1}
+// 現在這顆：整顆實心、放大、白邊。下一顆：只有一層很淡的底色。其他只留很淡的順序數字
+let litQ=Array(8).fill(null),litT=Array(8).fill(0);
+function lamp(p,q,col,ms){if(litQ[p]!==q){litQ[p]=q;litT[p]=ms}const b=B[p],[x,y]=ctr(p),u=Math.min(1,(ms-litT[p])/140),z=(1.05+(cfg.calm?0:.09*(1-u)))/2,w=b.w*z,h=b.h*z,r=Math.min(20,b.w*.13);c.globalAlpha=1;c.fillStyle='#fff';rr(x-w-5,y-h-5,w*2+10,h*2+10,r+5);c.fill();c.fillStyle=col;rr(x-w+3,y-h+3,w*2-6,h*2-6,r);c.fill()}
+function num(p,n,col,al,k){const b=B[p],[x,y]=ctr(p);c.globalAlpha=al;c.fillStyle=col;c.font=`${Math.min(b.w,b.h)*k}px "Dela Gothic One",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(n,x,y+b.h*.02);c.globalAlpha=1}
+// 短落下：PAD 上方一小段，最低的先按，碰到 PAD 就按
+const falling=()=>cfg.tip=='fall'&&cfg.lay=='six',FALL=8;
+function drop1(p,d,col,n,al){if(d>FALL||d<0)return;const b=B[p],h=Math.max(16,b.w*.17),y=b.y-h-fallH*d/FALL;c.globalAlpha=al;c.fillStyle=col;rr(b.x+b.w*.08,y,b.w*.84,h,7);c.fill();if(n){c.fillStyle='#171314';c.font=`${h*.8}px "Dela Gothic One",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(n,b.x+b.w/2,y+h*.54)}c.globalAlpha=1}
+function lane(p){const b=B[p];c.globalAlpha=.3;c.fillStyle='#0d0b0c';c.fillRect(b.x+b.w*.04,b.y-fallH,b.w*.92,fallH-3);c.globalAlpha=1}
 function icon(id,x,y,s,col,lw=2.5){c.save();c.translate(x,y);c.scale(s/24,s/24);c.fillStyle=col;c.strokeStyle='#171314';c.lineWidth=lw;c.lineJoin='round';c.fill(P2[id],'evenodd');c.stroke(P2[id]);c.restore()}
 const rr=(x,y,w,h,r)=>{c.beginPath();c.roundRect(x,y,w,h,r)};
 const HINT={show:['先看，不用按','#fff'],wait:['準備','#fff'],red:['擋！',RED],gold:['打！',GOLD]};
-function arrow(a,b,col,al,w){const[x0,y0]=ctr(a),[x1,y1]=ctr(b),l=Math.hypot(x1-x0,y1-y0)||1,ux=(x1-x0)/l,uy=(y1-y0)/l,s=B[a].w*.2;c.globalAlpha=al;c.strokeStyle=c.fillStyle=col;c.lineWidth=w;c.lineCap='round';c.beginPath();c.moveTo(x0+ux*s,y0+uy*s);c.lineTo(x1-ux*s*1.6,y1-uy*s*1.6);c.stroke();c.beginPath();const X=x1-ux*s*.8,Y=y1-uy*s*.8,q=w*2.4;c.moveTo(X,Y);c.lineTo(X-ux*q*1.5-uy*q,Y-uy*q*1.5+ux*q);c.lineTo(X-ux*q*1.5+uy*q,Y-uy*q*1.5-ux*q);c.fill()}
-// 前後兩下之間的路線。成對的攻擊各走各的
-function link(g,h,col,al,w){const n=Math.max(g.length,h.length),a=[...g].sort((x,y)=>B[x].x-B[y].x),b=[...h].sort((x,y)=>B[x].x-B[y].x);for(let i=0;i<n;i++){const x=a[Math.min(i,a.length-1)],y=b[Math.min(i,b.length-1)];if(x!=y)arrow(x,y,col,al,w)}}
 let prev=0;
 function frame(ms){requestAnimationFrame(frame);const dt=Math.min(.05,(ms-prev)/1000);prev=ms;if(!W||!B.length)return;
  if(G&&!paused&&ac.state=='running'){sync();schedule();G.advance(now());flush();const hush=ac.currentTime<hushT;filt.frequency.setTargetAtTime(hush?240:G.stab<30&&G.state=='fight'?1500:18000,ac.currentTime,hush?.012:.05)}
@@ -678,33 +711,35 @@ function frame(ms){requestAnimationFrame(frame);const dt=Math.min(.05,(ms-prev)/
  c.clearRect(0,0,W,H);c.save();if(!calm)c.translate((Math.random()-.5)*shake*.5,(Math.random()-.5)*shake*.5);
  if(!cal)foe(pos,ms);if(fight){const n=Math.round(G.shield);for(let k=0;k<n;k++)icon('shield',W/2+foeR*1.9+k*30,MY+foeR*.5,15,SK.shield.c);if(G.burn>=1){icon('fire',W/2-foeR*1.95,MY+foeR*.5,15+Math.min(8,G.burn),SK.fire.c);text('×'+Math.floor(G.burn),W/2-foeR*1.95,MY+foeR*.5+34,16,'#fff')}}
  // PAD 底
- const soon=fight&&!G.drop?G.soon(pos):[],at={};soon.forEach((e,k)=>e.l.forEach(q=>{if(!(q.p in at))at[q.p]={q,k,d:e.s-pos}}));
- for(let p=0;p<8;p++){const b=B[p];if(!b.w)continue;const r=Math.min(18,b.w*.12),[x,y]=ctr(p),op=cal?p==LAY[cfg.lay].open[0][0]||p==LAY[cfg.lay].open[1][0]:!G||G.open[p],h=Math.max(0,1-(ms-pressed[p])/200);
+ const fall=falling(),V=fight&&!G.drop?G.view(pos,fall):{now:[],next:[]},at={},nx={},no={},cur=V.now[0]||V.next[0];V.now.forEach(q=>at[q.p]=q);V.next.forEach(q=>nx[q.p]=q);
+ // 順序數字：這一組還沒按的都標出來，按完就消失
+ if(cur)for(const e of cur.H.all)if(e.n>=cur.n&&!(e.p in no)&&!(e.n==cur.n&&![...V.now,...V.next].some(q=>q.p==e.p&&q.n==e.n&&q.H==cur.H)))no[e.p]=e.n;
+ if(!cur&&half?.t=='show'&&fight&&!G.drop)for(const e of half.all)if(!(e.p in no))no[e.p]=e.n;
+ for(const p in nx)if(!(p in no))no[p]=nx[p].n;
+ if(fall&&fight&&!G.drop){for(let p=0;p<8;p++)if(G.open[p]&&B[p].w)lane(p);for(const q of G.cues)if(!q.hit&&!q.miss)drop1(q.p,q.s-pos,q.red?RED:GOLD,q.n,q==V.now[0]||V.next.includes(q)?1:.5)}
+ for(const p of [0,1,2,3,4,5,6,7].sort((a,b)=>(a in at)-(b in at))){const b=B[p];if(!b.w)continue;const r=Math.min(18,b.w*.12),[x,y]=ctr(p),op=cal?p==LAY[cfg.lay].open[0][0]||p==LAY[cfg.lay].open[1][0]:!G||G.open[p],h=Math.max(0,1-(ms-pressed[p])/200);
   if(!op){c.globalAlpha=.22;c.strokeStyle='#fff';c.lineWidth=2;c.setLineDash([6,8]);rr(b.x+2,b.y+2,b.w-4,b.h-4,r);c.stroke();c.setLineDash([]);c.globalAlpha=1;continue}
   c.fillStyle=dr?PADS[(p+Math.floor(pos))%8].c:'#0d0b0c';rr(b.x,b.y,b.w,b.h,r);c.fill();
   const a=at[p],g=Math.max(0,1-(ms-gh[p])/420),L=Math.max(0,1-(ms-lt[p])/260);
   if(g>0){c.globalAlpha=.9*g;c.strokeStyle='#fff';c.lineWidth=4;c.setLineDash([10,9]);const m=b.w*.12;rr(b.x+m,b.y+m,b.w-2*m,b.h-2*m,r*.7);c.stroke();c.setLineDash([]);c.globalAlpha=1}
-  // 外框往內縮，貼到中間的目標框就按。整顆變亮只發生在「現在」
-  if(a)cue(p,a.d,a.q.red?RED:GOLD);
-  if(cal&&!cal.done&&op&&off!==null){const x=calNow(performance.now()),k=Math.max(4,Math.ceil(x-.22));if(x>k-2&&k<29)cue(p,(k-x)*4,RED)}
-  if(h>0){c.globalAlpha=.45*h;c.fillStyle='#fff';rr(b.x,b.y,b.w,b.h,r);c.fill()}
-  c.globalAlpha=1;const s=G&&G.sk[p],z=Math.max(0,1-(ms-ct[p])/260),bg=a&&a.d<=.12&&a.d>-.9||dr;
-  if(s){const q=Math.min(b.w,b.h)*(.2+.06*z);icon(s.id,x,y,q,bg?'#171314':SK[s.id].c,bg?0:2.5);if(s.lv>1)text('2 級',x,b.y+b.h*.82,Math.min(16,b.w*.13),SK[s.id].c)}else{c.globalAlpha=bg?.9:.6;c.fillStyle=bg?'#171314':PADS[p].c;c.font=`700 ${Math.min(17,b.w*.15)}px "Noto Sans TC","PingFang TC",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(PADS[p].n,x,y);c.globalAlpha=1}
+  if(a)lamp(p,a,a.red?RED:GOLD,ms);else if(nx[p]){c.globalAlpha=.17;c.fillStyle=nx[p].red?RED:GOLD;rr(b.x,b.y,b.w,b.h,r);c.fill();c.globalAlpha=1}
+  if(p in no&&!dr)a?num(p,no[p],'#171314',1,.62):nx[p]&&nx[p].n==no[p]?num(p,no[p],nx[p].red?RED:GOLD,.7,.42):num(p,no[p],'#fff',.2,.34);
+  if(cal&&!cal.done&&op&&off!==null){const x=calNow(performance.now()),k=Math.max(4,Math.ceil(x-.22)),d=(k-x)*4;lane(p);if(k<29){drop1(p,d,RED,0,1);if(d<=0)lamp(p,k,RED,ms)}}
+  if(h>0){c.globalAlpha=(fight?.1:.28)*h;c.fillStyle='#fff';rr(b.x,b.y,b.w,b.h,r);c.fill()}
+  c.globalAlpha=1;const s=G&&G.sk[p],z=Math.max(0,1-(ms-ct[p])/260),bg=!!a||dr,mini=fight&&!dr;
+  if(s&&mini){icon(s.id,b.x+b.w*.17,b.y+b.w*.17,b.w*(.11+.05*z),bg?'#171314':SK[s.id].c,bg?0:2);if(s.lv>1){c.fillStyle=bg?'#171314':SK[s.id].c;c.font=`700 ${Math.min(15,b.w*.12)}px "Noto Sans TC",sans-serif`;c.textAlign='left';c.textBaseline='middle';c.fillText('2 級',b.x+b.w*.31,b.y+b.w*.17)}}else if(s){const q=Math.min(b.w,b.h)*(.2+.06*z);icon(s.id,x,y,q,bg?'#171314':SK[s.id].c,bg?0:2.5);if(s.lv>1)text('2 級',x,b.y+b.h*.82,Math.min(16,b.w*.13),SK[s.id].c)}else if(!(p in no)){c.globalAlpha=bg?.9:.6;c.fillStyle=bg?'#171314':PADS[p].c;c.font=`700 ${Math.min(17,b.w*.15)}px "Noto Sans TC","PingFang TC",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(PADS[p].n,x,y);c.globalAlpha=1}
   c.fillStyle=bg?'#171314':'#fff';c.globalAlpha=bg?.8:.55;c.font=`${Math.min(18,b.w*.16)}px "Dela Gothic One",sans-serif`;c.textAlign='left';c.textBaseline='bottom';c.fillText(keys[p],b.x+9,b.y+b.h-6);c.globalAlpha=1;
   // 留在 PAD 上的音：右上角的小青點，自動響時閃一下
   if(G){let n=0;for(const e of G.tr[p])if(e)n++;for(let k=0;k<Math.min(n,6);k++){c.globalAlpha=.65+.35*L;c.fillStyle=MINT;c.beginPath();c.arc(b.x+b.w-11-k*10,b.y+11,3.4+3*L,0,7);c.fill()}if(L>0&&n){c.globalAlpha=L*.9;c.strokeStyle=MINT;c.lineWidth=3;c.beginPath();c.arc(b.x+b.w-11,b.y+11,10+12*(1-L),0,7);c.stroke()}c.globalAlpha=1}}
  // 共鳴與連動的常駐記號
- if(G&&!dr)for(let p=0;p<8;p++){if(!G.sk[p]||!G.open[p])continue;for(const q of G.lay.adj(p))if(q>p&&G.sk[q]&&G.open[q]){const a=ctr(p),b=ctr(q),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;c.fillStyle='#fff';c.beginPath();c.arc(mx,my,6,0,7);c.fill()}if(G.res(p)){const b=B[p];c.strokeStyle=SK[G.sk[p].id].c;c.lineWidth=4;c.globalAlpha=.6+.3*Math.sin(ms/220);rr(b.x-4,b.y-4,b.w+8,b.h+8,20);c.stroke();c.globalAlpha=1}}
- // 路線
- if(soon.length>1)for(let k=0;k<soon.length-1;k++)if(soon[k].l[0].H==soon[k+1].l[0].H)link(soon[k].l.map(q=>q.p),soon[k+1].l.map(q=>q.p),'#fff',k?.18:.5,k?3:5);
- if(half&&half.t=='show'&&fight&&pos<half.s+8)for(let k=0;k<half.g.length-1;k++)link(half.g[k].p,half.g[k+1].p,'#fff',pos>half.g[k].s?.85:.3,6);
+ if(G&&!dr)for(let p=0;p<8;p++){if(!G.sk[p]||!G.open[p])continue;for(const q of G.lay.adj(p))if(q>p&&G.sk[q]&&G.open[q]){const a=ctr(p),b=ctr(q),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;c.fillStyle='#fff';c.beginPath();c.arc(mx,my,fight?4:6,0,7);c.fill()}if(G.res(p)){const b=B[p];c.strokeStyle=SK[G.sk[p].id].c;c.lineWidth=3;c.globalAlpha=fight?.35:.8;rr(b.x-4,b.y-4,b.w+8,b.h+8,20);c.stroke();c.globalAlpha=1}}
  c.globalAlpha=1;
- if(half&&fight&&!G.drop&&!fx.some(f=>f.big)){let[t,col]=HINT[half.t];if(half.t=='wait'){const n=Math.ceil((half.s+8-pos)/2);t=n>0&&n<4?'準備 '+n:'準備'}text(`${FIG[half.kind]}　${t}`,W/2,bandY,Math.min(30,W*.06),col)}
+ if(half&&fight&&!G.drop&&!fx.some(f=>f.big)){let[t,col]=HINT[half.t];if(half.t=='wait'){const n=Math.ceil((half.s+8-pos)/2);t=n>0&&n<4?'準備 '+n:'準備'}text(G.rx?t:`${FIG[half.kind]}　${t}`,W/2,bandY,Math.min(30,W*.06),col)}
  if(bl){const q=(G.drop.start-pos)/4,n=Math.ceil(q);if(n<5&&n>0)text(String(n),W/2,bandY-6,70*(1+.25*(q%1)),GOLD)}
  if(placing&&placing.id)hintPlace(ms);
  fx=fx.filter(f=>ms-f.t<f.d);for(const f of fx){const u=Math.max(0,(ms-f.t)/f.d),v=1-u;c.globalAlpha=v;
   if(f.k=='ring'){c.strokeStyle=f.c;c.lineWidth=(f.w||5)*v+.5;c.beginPath();c.arc(f.x,f.y,f.r*(1-v*v),0,7);c.stroke()}
-  if(f.k=='box'){const b=B[f.p],o=18*(1-v*v);c.strokeStyle=f.c;c.lineWidth=11*v+1;rr(b.x-o,b.y-o,b.w+o*2,b.h+o*2,18+o);c.stroke()}
+  if(f.k=='box'){const b=B[f.p],o=18*(1-v*v);c.strokeStyle=f.c;c.lineWidth=6*v+1;rr(b.x-o,b.y-o,b.w+o*2,b.h+o*2,18+o);c.stroke()}
   if(f.k=='shot'){const h=1-(1-u)**2,q=Math.max(0,h-.45);c.strokeStyle=f.c;c.lineWidth=f.w*v+1;c.lineCap='round';c.beginPath();c.moveTo(f.x0+(f.x-f.x0)*q,f.y0+(f.y-f.y0)*q);c.lineTo(f.x0+(f.x-f.x0)*h,f.y0+(f.y-f.y0)*h);c.stroke()}
   if(f.k=='bolt'){c.strokeStyle=f.c;c.lineWidth=f.w*v+1;c.lineJoin='miter';c.beginPath();c.moveTo(f.x0,f.y0);for(let k=1;k<8;k++){const h=k/8;c.lineTo(f.x0+(W/2-f.x0)*h+Math.sin(k*5+f.z)*26,f.y0+(MY-f.y0)*h+Math.cos(k*7+f.z)*14)}c.lineTo(W/2,MY);c.stroke()}
   if(f.k=='zap'){const[a,b]=ctr(f.a),[x,y]=ctr(f.b);c.strokeStyle=f.c;c.lineWidth=(f.w||10)*v+1;c.beginPath();c.moveTo(a,b);c.lineTo((a+x)/2+(b-y?14*v:0),(b+y)/2+(a-x?14*v:0));c.lineTo(x,y);c.stroke()}
@@ -712,7 +747,7 @@ function frame(ms){requestAnimationFrame(frame);const dt=Math.min(.05,(ms-prev)/
   if(f.k=='claw'){const b=B[f.p];c.strokeStyle=RED;c.lineWidth=13*v;for(const o of[.25,.5,.75]){c.beginPath();c.moveTo(b.x+b.w*(o+.12),b.y);c.lineTo(b.x+b.w*(o-.12),b.y+b.h*Math.min(1,u*2.5));c.stroke()}}
   if(f.k=='miss'){const b=B[f.p];c.strokeStyle='#fff8';c.lineWidth=4;rr(b.x+4,b.y+4+10*u,b.w-8,b.h-8,14);c.stroke()}
   if(f.k=='txt'){c.globalAlpha=Math.min(1,v*2.5);text(String(f.txt),f.x,f.y-(f.big?0:26*u),f.s*(1+.3*Math.max(0,1-u*7)),f.c)}}
- if(cal){c.globalAlpha=1;const x=off===null?0:calNow(performance.now());text(cal.msg||(x<3.4?'先聽拍子':'外框貼到中間的框就按'),W/2,bandY-34,Math.min(32,W*.052),'#fff');text(cal.done?'':`${cal.d.length} / 8　按哪一顆都可以`,W/2,bandY+4,Math.min(20,W*.04),GOLD)}
+ if(cal){c.globalAlpha=1;const x=off===null?0:calNow(performance.now());text(cal.msg||(x<3.4?'先聽拍子':'方塊碰到 PAD 就按'),W/2,bandY-34-(fallH&&!falling()?fallH:0),Math.min(32,W*.052),'#fff');text(cal.done?'':`${cal.d.length} / 8　按哪一顆都可以`,W/2,bandY+4-(fallH&&!falling()?fallH:0),Math.min(20,W*.04),GOLD)}
  c.globalAlpha=1;c.restore();if(fight&&G.stab<30||flash>.02){c.lineWidth=22;c.strokeStyle=`rgba(255,69,56,${Math.min(.8,(fight&&G.stab<30?.35:0)+(calm?.2:1)*flash)})`;c.strokeRect(0,0,W,H)}
  const k=Math.exp(-dt*9);shake*=k;flash*=k;hitE*=Math.exp(-dt*12);mad*=Math.exp(-dt*5);hud(ms)}
 // 選好技能後，每一顆 PAD 直接寫出裝在這裡會怎樣
@@ -721,7 +756,7 @@ function hintPlace(ms){const id=placing.id,S=SK[id];text(`把「${S.n}」裝到�
 function set(id,v){if(shown[id]!==v){shown[id]=v;$(id).textContent=v}}
 function bar(id,v){v=Math.round(v*200)/200;if(shown['b'+id]!==v){shown['b'+id]=v;$(id).firstElementChild.style.transform=`scaleX(${v})`}}
 function hud(ms){if(!G)return;bar('st',G.stab/100);bar('drop',G.gauge/100);set('stV',Math.ceil(G.stab));const full=G.gauge>=100;$('drop').classList.toggle('full',full&&!G.drop);set('dropT',G.drop?'全部亂打！':full?(dropKey()?'放 DROP！':'DROP：空白鍵'):'DROP '+Math.floor(G.gauge)+'%');
- const cb=G.streak>1?`${G.streak} 連擊　傷害 ×${(1+.15*G.level).toFixed(2).replace(/0$/,'')}`:'';set('combo',cb);let h='';if(G.state=='fight'){if(G.drop)h=G.inDrop(shown.pos)?'放手打！每一下都會發動技能':'蓄力中…';else if(full&&G.stat.drops<2&&noteT<ms)h=`集滿了！按${dropKey()||'空白鍵'}放 DROP`;else if(noteT>ms)h=noteS;else if(run.i==0){const n=G.stat.perfect+G.stat.good;h=n<4?'外框往內縮，貼到中間的框就按。整顆變亮就是現在':n<9?'紅色整組擋下，再把金色打回去，傷害更高':n<16?'小青點是你打過的音，會自己攻擊，不用按':''}else if(run.i==1)h=half?.t=='show'?'先看牠示範一次':half?.t=='gold'&&half.kind!='mirror'?'照剛才的路線，反方向打回去':''}
+ const cb=G.streak>1?`${G.streak} 連擊　傷害 ×${(1+.15*G.level).toFixed(2).replace(/0$/,'')}`:'';set('combo',cb);let h='';if(G.state=='fight'){if(G.drop)h=G.inDrop(shown.pos)?'放手打！每一下都會發動技能':'蓄力中…';else if(full&&G.stat.drops<2&&noteT<ms)h=`集滿了！按${dropKey()||'空白鍵'}放 DROP`;else if(noteT>ms)h=noteS;else if(G.rx){const n=G.stat.perfect+G.stat.good;h=n<4?falling()?'最低的先按，碰到 PAD 就按':'整顆亮起來就按，數字是順序':n<9?'紅色是擋，金色是打。整組擋下，打回去更痛':n<15?'跟著鼓聲按會出現 PERFECT，傷害更高':''}else if(run.i==0){const n=G.stat.perfect+G.stat.good;h=n<4?falling()?'最低的先按，碰到 PAD 就按':'整顆亮起來就按。數字是順序':n<9?'紅色整組擋下，再把金色打回去，傷害更高':n<16?'小青點是你打過的音，會自己攻擊，不用按':''}else if(run.i==1)h=half?.t=='show'?'先看牠示範一次':half?.t=='gold'&&half.kind!='mirror'?'照剛才的路線，反方向打回去':''}
  if(shown.h!==h){shown.h=h;$('coach').textContent=h;$('coach').style.visibility=h?'visible':'hidden'}}
 ui();requestAnimationFrame(frame);
 window.__t={get G(){return G},now,press,get run(){return run},get placing(){return placing},get picking(){return pickOpen},get maps(){return maps},get errs(){return errs},get B(){return B},get half(){return half},get cal(){return cal},get slow(){return slow},get cfg(){return cfg},calNow:ms=>calNow(ms),FIGHTS,SK,ask,nav,confirmSel,get sel(){return sel?.textContent}};
