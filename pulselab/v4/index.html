@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>PulseLab（PAD 版試玩）</title>
-<meta name="description" content="節奏 Roguelite 小原型。畫面就是八顆 PAD，亮哪顆按哪顆：紅色擋、金色打。過關拿技能，自己裝到 PAD 上。">
+<meta name="description" content="節奏 Roguelite 小原型。畫面就是六顆 PAD，左三右三，亮哪顆按哪顆：紅色擋、金色打。過關拿技能，自己裝到 PAD 上。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+TC:wght@500;700;900&display=swap">
 <style>
@@ -116,14 +116,14 @@ header{z-index:3!important;left:max(16px,calc(50% - 600px))!important;top:12px!i
 #foe{display:block!important}#foe b{display:block;font-size:22px}#coach{padding-left:10px;border-left:4px solid var(--gold);min-height:23px}
 #combo{position:absolute;right:max(72px,calc(50% - 530px));left:auto;top:18px;font-size:17px}
 #pause{right:max(12px,calc(50% - 600px))}
-#pads{max-width:1180px;padding:0 16px 10px;gap:clamp(18px,5vw,70px)}#pads.row{gap:22px}
+#pads{max-width:1180px;padding:0 16px 10px;gap:clamp(18px,5vw,70px)}#pads.six{width:auto;max-width:100vw;gap:clamp(14px,4vw,56px)}
 .pad,.pad.on{height:auto;background:none;border:0;border-radius:18px;transform:none;padding:0}
-#pads.row .pad{height:min(32vh,calc((min(100vw,1180px) - 80px)/8*1.15))}#pads.row div{gap:10px}
+#pads.six div{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(5px,1vw,14px);flex:none}#pads.six .pad{--w:min(30vh,calc((min(100vw,1300px) - clamp(50px,13vw,170px))/6));width:var(--w);height:max(var(--w),min(15vh,120px))}.pad[hidden],.ctl[hidden]{display:none}
 #pads.grid{width:auto;max-width:calc(100vw - 8px)}#pads.grid div{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;flex:none}#pads.grid .pad{width:min(24.5vh,calc((100vw - 90px)/4));height:min(24.5vh,calc((100vw - 90px)/4))}
 #meters,#app #meters{position:static;transform:none;display:grid;grid-template-columns:1fr 1fr;gap:18px;width:100%;max-width:760px;margin:auto;padding:4px 16px 12px}#drop{grid-column:auto!important}
 #cards{grid-template-columns:repeat(3,minmax(0,1fr))}.card{grid-template-rows:auto auto auto 1fr;justify-items:start}.calm header,.calm #meters,.calm #pause{visibility:hidden}#calUI{position:fixed;z-index:4;left:50%;top:20px;transform:translateX(-50%)}.card svg{justify-self:center;grid-row:auto}.card svg path{stroke-width:2.5}
-#midiBoard[data-lay=grid] .mpads{grid-template-columns:1fr 1fr}#midiBoard[data-lay=grid] .mpads .ctl{min-height:110px}
-@media(max-width:899px){header{left:12px!important;width:calc(50% - 60px)!important}#coach{font-size:13px}#foe b{font-size:18px}#combo{right:62px;top:14px;font-size:12px;max-width:90px;text-align:right}#cards{grid-template-columns:1fr}.card{min-height:0;padding:10px 14px}#pads.row{padding:0 6px 10px;gap:8px}#pads.row div{gap:4px}}
+#midiBoard[data-lay=six] .mpads{grid-template-columns:repeat(3,1fr)}#midiBoard[data-lay=grid] .mpads{grid-template-columns:1fr 1fr}#midiBoard[data-lay=grid] .mpads .ctl{min-height:110px}
+@media(max-width:899px){header{left:12px!important;width:calc(50% - 60px)!important}#coach{font-size:13px}#foe b{font-size:18px}#combo{right:62px;top:14px;font-size:12px;max-width:90px;text-align:right}#cards{grid-template-columns:1fr}.card{min-height:0;padding:10px 14px}#pads.six{padding:0 4px 10px}}
 </style>
 </head>
 <body>
@@ -132,7 +132,7 @@ header{z-index:3!important;left:max(16px,calc(50% - 600px))!important;top:12px!i
  <button id="pause" aria-label="暫停與設定">Ⅱ</button>
  <div id="arena"><canvas id="cv" aria-label="戰場"></canvas><div id="combo"></div></div>
  <div id="air"></div>
- <div id="pads" class="grid"><div id="padL"></div><div id="padR"></div></div>
+ <div id="pads" class="six"><div id="padL"></div><div id="padR"></div></div>
  <div id="deck"><div id="meters"><div><span>血量<b id="stV">100</b></span><div class="bar" id="st"><i></i></div></div><button id="drop"><i></i><em id="dropT">DROP</em></button></div></div>
 </div>
 <section class="over" id="title"><div class="sheet">
@@ -140,9 +140,9 @@ header{z-index:3!important;left:max(16px,calc(50% - 600px))!important;top:12px!i
  <p>外框往內縮，貼到中間的框就按，整顆變亮的瞬間就是現在。<b style="color:#ff7a80">紅色</b>是攻擊，按了就擋下。<b style="color:#ffd34f">金色</b>是破綻，按了就反擊。打贏會拿到技能，自己決定裝在哪一顆 PAD。</p>
  <div class="row"><button class="btn go" id="start">開始玩</button><span>一局 5 站，約 4 分鐘</span></div>
  <div class="row" role="group" aria-label="難度"><button class="btn" data-mode="easy">輕鬆：92 BPM</button><button class="btn" data-mode="fast">快手：116 BPM，判定較嚴</button></div>
- <div class="row" role="group" aria-label="PAD 排列"><button class="btn" data-lay="grid">每手兩排、各兩顆</button><button class="btn" data-lay="row">每手一排四顆</button></div>
  <div class="row"><button class="btn" id="midiBtn">控制器設定</button><button class="btn" id="calBtn">拍子校正，約 10 秒</button><span>鍵盤也能玩，按鍵寫在每顆 PAD 上</span></div>
  <p id="midiMsg" role="status"></p>
+ <details><summary>進階設定</summary><div class="row" role="group" aria-label="PAD 排列"><button class="btn" data-lay="six">左三右三，一排</button><button class="btn" data-lay="grid">每手兩排，共八顆</button></div></details>
 </div></section>
 <div id="calUI" hidden><button class="btn" id="calSkip">跳過校正</button></div>
 <section class="over soft" id="pick" hidden><div class="sheet"><h2 id="pickT"></h2><p id="pickP" hidden></p><div id="cards"></div><p id="pickHint" hidden></p></div></section>
@@ -183,7 +183,7 @@ const FIGHTS=[
  {n:4,m:4,hp:4200,dmg:11,figs:['smash','circle','cross','pinch','updown'],picks:0,boss:1,style:'deep',foe:{n:'噪王',c:'#ffd34f',sp:13,dent:1.22,eye:3,crown:1,boss:1},d:'新招：掃三下，最後左右重擊'}];
 // 每個提示都提早一樣多步出現
 const LEAD=8;
-const FIG={updown:'上下敲',circle:'繞圈',cross:'對角',pong:'左右開弓',sweep:'掃過去',mirror:'左右一起',pinch:'往內夾',smash:'掃完重擊'};
+const FIG={updown:'上下敲',circle:'繞圈',cross:'對角',pong:'左右開弓',sweep:'掃過去',mirror:'左右一起',pinch:'往內夾',hop:'跳格',roll:'來回',smash:'掃完重擊'};
 const SK={
  bolt:{n:'閃電',c:'#ffe45c',d:'打出一道雷，直接造成傷害。'},
  fire:{n:'火焰',c:'#ff7a3c',d:'點燃敵人，每一拍都扣血，可以一直疊。'},
@@ -191,12 +191,17 @@ const SK={
  echo:{n:'回音',c:'#56e6ce',d:'這顆留下的音多響 2 圈，自動攻擊變 2.5 倍。'},
  bomb:{n:'炸彈',c:'#ff8fd0',d:'每打 3 次，PAD 上留下的音全部爆炸。'},
  charge:{n:'充電',c:'#c9a6ff',d:'DROP 集得更快。'}};
-// 兩種排法。R 是從左到右的每一排；鏡像是左右對稱的那一顆；開鍵從最靠近中間的開始
+// 主要排法是左三右三、一排六顆，用 1 到 6，和舊配對的中間六顆相同；grid 是進階設定裡的每手兩排
+// use 是畫面上有的 PAD；鏡像是左右對稱的那一顆；開鍵從最靠近中間的開始；plan 蓋過每一站的設定
 const LAY={
- row:{figs:['pong','sweep','mirror','pinch','smash'],keys:['A','S','D','F','J','K','L',';'],rows:[[0,1,2,3,4,5,6,7]],mir:p=>7-p,open:[[3,2,1,0],[4,5,6,7]],adj:p=>[p-1,p+1].filter(q=>q>=0&&q<8&&(q>3)==(p>3))},
- grid:{keys:['W','E','S','D','U','I','J','K'],rows:[[2,3,6,7],[0,1,4,5]],figs:['pong','updown','circle','cross','sweep','mirror','pinch','smash'],mir:p=>[5,4,7,6,1,0,3,2][p],open:[[3,1,2,0],[6,4,7,5]],adj:p=>[p^1,p^2]}};
+ six:{use:[1,2,3,4,5,6],keys:['','S','D','F','J','K','L',''],rows:[[1,2,3,4,5,6]],mir:p=>7-p,open:[[3,2,1],[4,5,6]],adj:p=>[p-1,p+1].filter(q=>q>0&&q<7&&(q>3)==(p>3)),
+  figs:['pong','sweep','mirror','pinch','hop','roll','smash'],
+  hard:1.22, // 顆數少比較好按，漏擋就痛一點
+  plan:[{},{figs:['sweep','mirror','pong']},{figs:['roll','hop','pinch','sweep'],d:'每手三顆全開。新招式：來回和跳格'},{n:3,picks:1,figs:['hop','pinch','roll','sweep','pong'],d:'六顆都會用到，看路線整組記住'},{n:3,figs:['smash','hop','pinch','roll','sweep']}]},
+ grid:{use:[0,1,2,3,4,5,6,7],keys:['W','E','S','D','U','I','J','K'],rows:[[2,3,6,7],[0,1,4,5]],figs:['pong','updown','circle','cross','sweep','mirror','pinch','smash'],mir:p=>[5,4,7,6,1,0,3,2][p],open:[[3,1,2,0],[6,4,7,5]],adj:p=>[p^1,p^2]}};
+const fightsOf=lay=>FIGHTS.map((f,i)=>({...f,dmg:f.dmg*(LAY[lay].hard||1),...LAY[lay].plan?.[i]}));
 class Battle{
- constructor(mode,lay='row',rng=Math.random){this.m=MODES[mode];this.rng=rng;this.lay=LAY[lay];this.sd=60/this.m.bpm/4;this.sk=Array(8).fill(null);this.state='jam';this.next=0;this.ev=[];this.stab=100;this.gauge=0;this.act=0;this.seen={};this.startBar=0;this.hp=this.hpMax=1;this.n=1;this.wide=1;this.setOpen(1);this.level=this.streak=0;
+ constructor(mode,lay='six',rng=Math.random){this.m=MODES[mode];this.rng=rng;this.lay=LAY[lay];this.sd=60/this.m.bpm/4;this.sk=Array(8).fill(null);this.state='jam';this.next=0;this.ev=[];this.stab=100;this.gauge=0;this.act=0;this.seen={};this.startBar=0;this.hp=this.hpMax=1;this.n=1;this.wide=1;this.setOpen(1);this.level=this.streak=0;
   this.tr=PADS.map(()=>Array(16).fill(null));this.stat={perfect:0,good:0,off:0,block:0,hurt:0,crit:0,miss:0,full:0,drops:0,maxDrop:0,maxCombo:0,dmg:0,byPad:Array(8).fill(0)};this.clear();
   // 以下只給聲音引擎用
   this.mod=Array(8).fill(null);this.noise=Array(16).fill(null);this.bid=null;this.rl=[]}
@@ -206,7 +211,7 @@ class Battle{
  setOpen(n){this.n=n;this.open=Array(8).fill(false);this.lay.open.forEach(l=>l.slice(0,n).forEach(p=>this.open[p]=true))}
  rows(){return this.lay.rows.map(r=>r.filter(p=>this.open[p])).filter(r=>r.length)}
  res(p){const a=this.sk[p],b=this.sk[this.lay.mir(p)];return!!(a&&b&&a.id==b.id)}
- begin(pos,f){this.f=f;this.foe=f.foe;this.figs=f.figs.filter(x=>this.lay.figs.includes(x));if(f.boss===undefined&&this.figs.length<2&&f.n>1)this.figs=['sweep','mirror'];if(this.lay==LAY.row&&f.n>2)for(const x of['sweep','pong','mirror'])if(!this.figs.includes(x))this.figs.push(x);this.clear();this.setOpen(f.n);this.hp=this.hpMax=Math.round(f.hp*this.m.hp);this.startBar=Math.ceil(pos/16+.6);this.gen=this.startBar*16;this.state='fight';this.emit('foe',{f})}
+ begin(pos,f){this.f=f;this.foe=f.foe;this.figs=f.figs.filter(x=>this.lay.figs.includes(x));this.clear();this.setOpen(f.n);this.hp=this.hpMax=Math.round(f.hp*this.m.hp);this.startBar=Math.ceil(pos/16+.6);this.gen=this.startBar*16;this.state='fight';this.emit('foe',{f})}
  pick(a){return a[this.rng()*a.length|0]}
  // 一組招式：每一格是同時要按的 PAD
  make(kind){const m=this.f.m,R=this.pick(this.rows()),mir=this.lay.mir,flip=this.rng()<.5,L=R.filter(p=>p<4),out=[];
@@ -218,6 +223,9 @@ class Battle{
   if(kind=='cross'){const p=this.pick(Lo.filter(p=>O[p^2])),a=[p,mir(p^2)],b=[p^2,mir(p)];out.push(a,b)}
   if(kind=='pong'){const l=flip?[...L].reverse():L,o=this.rng()<.5;for(let i=0;i<m;i++){const p=l[(i>>1)%l.length];out.push([(i%2==1)!=o?mir(p):p])}}
   if(kind=='pinch'){const l=L.length>=m?L:L.length==3?[...L,L[1]]:[...L,...L];l.slice(0,m).forEach(p=>out.push([p,mir(p)]))}
+  // 一手三顆專用：跳過中間那顆，另一手照著做；或在同一手來回
+  if(kind=='hop'){const a=flip?[L[0],L[2]]:[L[2],L[0]],b=a.map(mir);(this.rng()<.5?[...a,...b]:[...b,...a]).forEach(p=>out.push([p]))}
+  if(kind=='roll'){const l=flip?[...L]:[...L].reverse(),h=this.rng()<.5;[l[0],l[1],l[2],l[1]].forEach(p=>out.push([h?mir(p):p]))}
   if(kind=='mirror'){const l=[...L];for(let i=0;i<2;i++){const p=l.length>1?l.splice(this.rng()*l.length|0,1)[0]:l[0];out.push([p,mir(p)])}}
   return{kind,g:out}}
  // 四小節一組：淡影示範、準備、擋、打、擋、打、擋、追擊。看熟的招式不再示範，直接多擋一輪
@@ -272,17 +280,18 @@ class Battle{
  cards(){const l=Object.keys(SK),o=[];while(o.length<3)o.push(l.splice(this.rng()*l.length|0,1)[0]);return o}
  put(p,id){const x=this.sk[p];this.sk[p]={id,lv:x&&x.id==id?2:1}}
 }
-if(typeof module!='undefined')module.exports={LEAD,PADS,MODES,FIGHTS,FIG,SK,LAY,Battle};
+if(typeof module!='undefined')module.exports={LEAD,PADS,MODES,FIGHTS,FIG,SK,LAY,fightsOf,Battle};
 </script>
 <script>
 {
-const $=i=>document.getElementById(i),CODES={row:['KeyA','KeyS','KeyD','KeyF','KeyJ','KeyK','KeyL','Semicolon'],grid:['KeyW','KeyE','KeyS','KeyD','KeyU','KeyI','KeyJ','KeyK']};
+const $=i=>document.getElementById(i),CODES={six:[0,'KeyS','KeyD','KeyF','KeyJ','KeyK','KeyL',0],grid:['KeyW','KeyE','KeyS','KeyD','KeyU','KeyI','KeyJ','KeyK']};
 // MIDI 配對與校正和其他版本共用；這一版自己的選項另外存
-let cfg={mode:'easy',ofs:0,vol:80,calm:matchMedia('(prefers-reduced-motion:reduce)').matches,map:null},own={mode:'easy',lay:'grid',ofs:0,cal:0};
+let cfg={mode:'easy',ofs:0,vol:80,calm:matchMedia('(prefers-reduced-motion:reduce)').matches,map:null},own={mode:'easy',ofs:0,cal:0,midi:{}};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('pl-loop')||'{}'))}catch{}try{Object.assign(own,JSON.parse(localStorage.getItem('pl-pad')||'{}'))}catch{}
 // 時間校正也自己存：別的版本調過的值，在這裡可能會讓人一直太早
-const shared=cfg.mode,ofs0=cfg.ofs;cfg.ofs=own.ofs||0;cfg.cal=own.cal;cfg.mode=MODES[own.mode]?own.mode:'easy';cfg.lay=LAY[own.lay]?own.lay:'grid';
-const save=()=>{try{const{lay,cal,...x}=cfg;localStorage.setItem('pl-loop',JSON.stringify({...x,mode:shared,ofs:ofs0}));localStorage.setItem('pl-pad',JSON.stringify({mode:cfg.mode,lay,ofs:cfg.ofs,cal}))}catch{}};
+const shared=cfg.mode,ofs0=cfg.ofs;cfg.ofs=own.ofs||0;cfg.cal=own.cal;cfg.mode=MODES[own.mode]?own.mode:'easy';// 新的預設是左三右三；以前存過的排法不沿用，要在進階設定重選
+cfg.lay=own.six&&LAY[own.lay]?own.lay:'six';let midi0=cfg.midi;
+const save=()=>{try{const{lay,cal,...x}=cfg;if(cfg.midi)own.midi[lay]=cfg.midi;localStorage.setItem('pl-loop',JSON.stringify({...x,mode:shared,ofs:ofs0,midi:midi0}));localStorage.setItem('pl-pad',JSON.stringify({mode:cfg.mode,lay,ofs:cfg.ofs,cal,six:1,midi:own.midi}))}catch{}};
 
 /* ---------- 聲音：全部即時合成 ---------- */
 let dry,hands=[],hushT=0,clip0,lift,ana,spec=new Uint8Array(64),bus=null,buses=[],duck,wet,dirt,hpf,ac,master,filt,nbuf,t0=0,sched=0,off=null;
@@ -456,7 +465,7 @@ function press(pad,ms,vel=1){
  if(r.err!==undefined&&Math.abs(r.err)<.35){errs.push(r.err*1000+cfg.ofs);if(errs.length>24)errs.shift()}
  flush()}
 // 選卡時，左手最外、中間、右手各對應一張
-const pickKey=p=>offers.length<4?(cfg.lay=='row'?[0,1,2,2,0,1,2,2][p]:[0,1,0,1,2,2,2,2][p]):p;
+const pickKey=p=>offers.length<4?(cfg.lay=='six'?[0,0,1,2,0,1,2,2][p]:[0,1,0,1,2,2,2,2][p]):p;
 function dropGo(){if(G&&!paused&&!pickOpen&&!placing&&G.tryDrop(now())){flush();riser()}}
 addEventListener('keydown',e=>{
  if(!$('midi').hidden){if(e.code=='Escape')learning?stopLearn():closeMidi();return}
@@ -473,21 +482,21 @@ $('drop').addEventListener('pointerdown',e=>{e.preventDefault();dropGo()});
 /* ---------- 控制器：流程與 DJ LAB 的「控制器設定」相同 ---------- */
 // 每筆配對：{action,mode,code,port,name}。code 是「狀態位元組 編號」，mode 為 button／relative／offset／absolute
 const ACT={...Object.fromEntries(PADS.map((p,i)=>['p'+i,[p.n,'press']])),knob:['選卡旋鈕','knob'],ok:['確認','press'],drop:['DROP','press'],prev:['上一張','press'],next:['下一張','press'],pause:['暫停','press']};
-const ORDER=[...PADS.map((_,i)=>'p'+i),'drop','knob','ok'],EXTRA=new Set(['prev','next','pause']);
+const orderOf=()=>[...LAY[cfg.lay].use.map(i=>'p'+i),'drop','knob','ok'];let ORDER=orderOf();const EXTRA=new Set(['prev','next','pause']);
 let midi=null,learning=null,seq=null,maps=Array.isArray(cfg.midi)?cfg.midi:[];
 // 舊版只存 8 個音符編號，換成新格式，已經設定過的人不用重來
 if(!cfg.midi&&Array.isArray(cfg.map))maps=cfg.map.map((id,i)=>({action:'p'+i,mode:'button',code:(0x90+(id>>7)).toString(16)+' '+(id&127)}));
-delete cfg.map;
+delete cfg.map;midi0??=maps;const loadMaps=()=>{maps=(own.midi[cfg.lay]||midi0).map(m=>({...m}));cfg.midi=own.midi[cfg.lay]};
 const mapOf=a=>maps.find(m=>m.action==a),keepMaps=()=>{cfg.midi=maps.map(({last,sum,down,...m})=>m);save()};
 const inputs=()=>midi?[...midi.inputs.values()].filter(p=>p.state!='disconnected'):[];
-const spoken=a=>a[0]=='p'&&a.length==2?`${a[1]<4?'左手':'右手'}第 ${a[1]%4+1} 顆「${ACT[a][0]}」`:`「${ACT[a][0]}」`;
+const spoken=a=>a[0]=='p'&&a.length==2?`${a[1]<4?'左手':'右手'}第 ${LAY[cfg.lay].use.filter(q=>q>3==a[1]>3).indexOf(+a[1])+1} 顆「${ACT[a][0]}」`:`「${ACT[a][0]}」`;
 const ctl={};
 function control(a,sub=''){const b=ctl[a]=document.createElement('button');b.className='ctl '+ACT[a][1];b.innerHTML=(ACT[a][1]=='knob'?'<i></i>':'')+`<span>${ACT[a][0]}</span>`+(sub?`<small>${sub}</small>`:'');b.onclick=()=>{seq=null;learn(a)};return b}
 $('mapL').append(...[0,1,2,3].map(i=>control('p'+i,'A')));$('mapR').append(...[4,5,6,7].map(i=>control('p'+i,'A')));
 $('mapM').append(control('knob'),control('ok'),control('drop'));$('mapX').append(control('prev'),control('next'),control('pause'));
 const IDLE='點圖上的位置，再動一下控制器上的同一個，就配對完成。';
 function sayLearn(t,done){$('learnStatus').textContent=t;$('learnPrompt').classList.toggle('on',!!learning);$('learnPrompt').classList.toggle('done',!!done);$('cancelLearn').hidden=!learning;$('cancelLearn').textContent=seq?'結束':'取消';$('skipLearn').hidden=!learning||!seq;$('backLearn').hidden=!learning||!seq||!seq.i;$('resetOne').hidden=!learning||!mapOf(learning.action);board()}
-function board(){let n=0;for(const a in ctl){const m=mapOf(a),on=learning?.action==a;if(m&&!EXTRA.has(a))n++;ctl[a].dataset.state=m?'custom':EXTRA.has(a)?'optional':'missing';ctl[a].classList.toggle('learning',on);ctl[a].setAttribute('aria-label',spoken(a)+'，'+(on?'等待控制器':m?'已配對':'還沒配對'))}
+function board(){let n=0;for(const a in ctl){const m=mapOf(a),on=learning?.action==a;if(m&&ORDER.includes(a))n++;ctl[a].dataset.state=m?'custom':EXTRA.has(a)?'optional':'missing';ctl[a].classList.toggle('learning',on);ctl[a].setAttribute('aria-label',spoken(a)+'，'+(on?'等待控制器':m?'已配對':'還沒配對'))}
  const all=n==ORDER.length;$('mapCount').textContent=all?'✓ 全部可以用':`已配對 ${n} / ${ORDER.length}`;$('mapCount').classList.toggle('all',all);$('mapAll').hidden=!!learning;$('mapAll').textContent=!all&&n?'繼續學習還沒配的':'依序學習';
  $('mapList').innerHTML='';maps.forEach(m=>{const d=document.createElement('div'),x=document.createElement('button');d.textContent=`${ACT[m.action][0]} · ${{button:'按鍵',relative:'無段旋鈕',offset:'無段旋鈕（64 中心）',absolute:'有段旋鈕'}[m.mode]} · ${m.code}${m.name?' · '+m.name:''}`;x.textContent='刪除';x.className='btn';x.onclick=()=>{stopLearn();maps=maps.filter(q=>q!=m);keepMaps();board()};d.append(x);$('mapList').append(d)});navHint()}
 function stopLearn(){learning=null;seq=null;sayLearn(IDLE)}
@@ -541,7 +550,7 @@ $('flip').value=cfg.flip?1:0;$('flip').onchange=e=>{cfg.flip=+e.target.value;sav
 navigator.permissions?.query({name:'midi'}).then(p=>{if(p.state=='granted'&&maps.length&&!midi)connect()}).catch(()=>{});
 
 /* ---------- 用旋鈕或方向鍵選卡片與按鈕 ---------- */
-let sel=null;
+let sel=null;loadMaps();
 const dropKey=()=>inputs().length&&mapOf('drop')?'控制器的 DROP 鍵':'';
 function navItems(){if(placing)return placing.id?padEl.filter((_,i)=>G.open[i]):[];if(pickOpen)return[...$('cards').children].filter(b=>!b.disabled);const o=['menu','end','title'].find(i=>!$(i).hidden);return o?[...$(o).querySelectorAll('button')].filter(b=>b.offsetParent&&!b.disabled):[]}
 function mark1(b){sel?.classList.remove('sel');sel=b||null;if(b){b.classList.add('sel');if(!placing)b.scrollIntoView({block:'nearest'})}}
@@ -571,16 +580,16 @@ function autoOfs(){if(errs.length<12)return;const m=[...errs].sort((a,b)=>a-b)[e
 let rec=[],slow=0;function track(ok){rec.push(ok);if(rec.length>12)rec.shift();const bad=rec.filter(x=>!x).length;if(rec.length>7&&bad>=4&&slow<2)pace(slow+1);else if(rec.length==12&&!bad&&slow)pace(slow-1)}
 function pace(n){const up=n<slow;slow=n;rec=[];G.wide=1+.15*n;retime(base*(1-.1*n));note(up?'跟上了，速度加回來':'放慢一點，慢慢來',3000)}
 let base=100;
-function start(){if(!cfg.cal){calStart(start);return}audio();ac.resume();const o=G;G=new Battle(cfg.mode,cfg.lay);t0=ac.currentTime+.25;sched=0;off=null;sync();errs=[];paused=false;dead=0;fx.length=0;motif=newMotif();run={i:-1};slow=0;style('base');
+function start(){if(!cfg.cal){calStart(start);return}audio();ac.resume();const o=G;G=new Battle(cfg.mode,cfg.lay);t0=ac.currentTime+.25;sched=0;off=null;sync();errs=[];paused=false;dead=0;fx.length=0;motif=newMotif();run={i:-1,f:fightsOf(cfg.lay)};slow=0;style('base');
  hpf.frequency.cancelScheduledValues(0);hpf.frequency.value=20;lift.gain.cancelScheduledValues(0);lift.gain.value=.72;['title','end','menu','pick'].forEach(i=>$(i).hidden=true);pickOpen=0;placing=null;mark1(null);document.activeElement?.blur();fight()}
-function fight(){run.i++;const f=FIGHTS[run.i],p=Math.max(0,now());G.act=f.boss?1:0;style(f.style||'base');base=MODES[cfg.mode].bpm+run.i*2;rec=[];slow=Math.min(slow,1);G.wide=1+.15*slow;retime(base*(1-.1*slow));G.begin(p,f);flush()}
+function fight(){run.i++;const f=run.f[run.i],p=Math.max(0,now());G.act=f.boss?1:0;style(f.style||'base');base=MODES[cfg.mode].bpm+run.i*2;rec=[];slow=Math.min(slow,1);G.wide=1+.15*slow;retime(base*(1-.1*slow));G.begin(p,f);flush()}
 function retime(bpm){const T=ac.currentTime,p=(T-t0)/G.sd;G.sd=60/bpm/4;t0=T-p*G.sd}
 function ask(title,items,cb,{text='',wait=600}={}){offers=items;onPick=cb;$('pickT').textContent=title;$('pickP').textContent=text;$('pickP').hidden=!text;
- const ks=cfg.lay=='row'?['A','S','D']:['S','D','J'];$('cards').innerHTML=items.map((a,i)=>`<button class="card">${items.length>1?`<kbd>${ks[i]}</kbd>`:''}${a.art||''}<b>${a.n}</b><span>${a.d}</span></button>`).join('');
+ const ks=cfg.lay=='six'?['S','D','F']:['S','D','J'];$('cards').innerHTML=items.map((a,i)=>`<button class="card">${items.length>1?`<kbd>${ks[i]}</kbd>`:''}${a.art||''}<b>${a.n}</b><span>${a.d}</span></button>`).join('');
  [...$('cards').children].forEach((b,i)=>b.onclick=()=>choose(i));$('pick').hidden=false;pickOpen=performance.now()+wait;mark1(navHint()?navItems()[0]:null)}
 function choose(i){if(!pickOpen)return;const o=offers[i],f=onPick;pickOpen=0;mark1(null);$('pick').hidden=true;document.activeElement?.blur();f(o,i)}
-function won(){autoOfs();const f=FIGHTS[run.i];G.stab=Math.min(100,G.stab+20);G.setOpen(FIGHTS[run.i+1].n);run.left=f.picks;reward()}
-function reward(){if(!run.left){fight();return}run.left--;const t=FIGHTS[run.i].picks;ask('選一個技能',G.cards().map(id=>({id,n:SK[id].n,d:SK[id].d,art:svg(id,64)})),o=>{placing={id:o.id,at:performance.now()+350};mark1(navHint()?navItems()[0]:null)},{text:t>1?`還能拿 ${run.left+1} 個。拿到後，自己決定裝在哪一顆 PAD。`:'拿到後，自己決定裝在哪一顆 PAD。'})}
+function won(){autoOfs();const f=run.f[run.i];G.stab=Math.min(100,G.stab+20);G.setOpen(run.f[run.i+1].n);run.left=f.picks;reward()}
+function reward(){if(!run.left){fight();return}run.left--;const t=run.f[run.i].picks;ask('選一個技能',G.cards().map(id=>({id,n:SK[id].n,d:SK[id].d,art:svg(id,64)})),o=>{placing={id:o.id,at:performance.now()+350};mark1(navHint()?navItems()[0]:null)},{text:t>1?`還能拿 ${run.left+1} 個。拿到後，自己決定裝在哪一顆 PAD。`:'拿到後，自己決定裝在哪一顆 PAD。'})}
 function place(p){if(!G.open[p]){shake=5;return}const id=placing.id;placing=null;mark1(null);G.put(p,id);const[r,x]=chord(0),t=ac.currentTime,res=G.res(p),adj=G.lay.adj(p).filter(q=>G.open[q]&&G.sk[q]);[0,1,2].forEach(k=>bell(r+48+x[k]+(res?12:0),t+k*.07,.5,.14));const[X,Y]=ctr(p);add({k:'ring',x:X,y:Y,r:120,c:SK[id].c,d:500,w:12});
  if(res)big('左右共鳴，威力 ×2',SK[id].c);else if(adj.length)big('連上了：'+SK[id].n+'＋'+SK[G.sk[adj[0]].id].n,SK[id].c);
  const g=G;placing={wait:1,at:1e15};setTimeout(()=>{if(G==g){placing=null;reward()}},res||adj.length?900:450)}
@@ -588,22 +597,22 @@ function pause(p){if(!G)return;paused=p;$('menu').hidden=!p;if(p){ac.suspend();a
 const mean=()=>errs.length<12?null:Math.round([...errs].sort((a,b)=>a-b)[errs.length>>1]/2)*2;
 function advice(){const m=mean();$('avg').textContent=m===null?'打 12 下以上，這裡會依你的手感建議校正值。':`你最近的打擊時間偏差約 ${m} 毫秒（正值代表偏晚）。`;$('apply').hidden=m===null||Math.abs(m-cfg.ofs)<8}
 function applyFix(){const m=mean();if(m!==null){cfg.ofs=Math.max(-200,Math.min(300,m));save();ui()}$('apply').hidden=$('fix').hidden=true}
-function finish(win){const s=G.stat,m=mean(),n=s.perfect+s.good,b=s.byPad,tot=n||1;endLock=performance.now()+700;$('endT').textContent=win?'噪王倒下了':'被打倒了';$('endP').textContent=win?'八顆 PAD 都是你的武器。':`打到第 ${run.i+1} 站，${G.foe.n}還剩 ${Math.ceil(G.hp/G.hpMax*100)}% 血量。`;
+function finish(win){const s=G.stat,m=mean(),n=s.perfect+s.good,b=s.byPad,tot=n||1;endLock=performance.now()+700;$('endT').textContent=win?'噪王倒下了':'被打倒了';$('endP').textContent=win?`${LAY[cfg.lay].use.length==6?'六':'八'}顆 PAD 都是你的武器。`:`打到第 ${run.i+1} 站，${G.foe.n}還剩 ${Math.ceil(G.hp/G.hpMax*100)}% 血量。`;
  $('stats').innerHTML=[[Math.round(s.perfect/tot*100)+'%','PERFECT 比例'],[s.block+' / '+(s.block+s.hurt),'擋下'],[s.full,'整組全擋'],[s.maxCombo,'最高連擊'],[Math.round(s.maxDrop),'最大 Drop 傷害'],[b.filter(x=>x>0).length+' 顆','用到的 PAD']].map(x=>`<div><b>${x[0]}</b>${x[1]}</div>`).join('');$('fix').hidden=m===null||Math.abs(m-cfg.ofs)<15;$('end').hidden=false}
 $('calSkip').onclick=calEnd;$('calBtn').onclick=$('calMenu').onclick=()=>{paused=false;run=null;ac?.resume();calStart(null)};
 function home(){G=null;run=null;placing=null;ui();paused=false;ac?.suspend();['end','menu','pick'].forEach(i=>$(i).hidden=true);pickOpen=0;$('title').hidden=false}
 $('start').onclick=$('again').onclick=start;$('home').onclick=$('quit').onclick=home;$('pause').onclick=()=>!pickOpen&&!placing&&$('end').hidden&&pause(true);$('resume').onclick=()=>{pause(false);$('resume').blur()};$('apply').onclick=$('fix').onclick=applyFix;
 $('ofs').oninput=e=>{cfg.ofs=+e.target.value;save();ui()};$('vol').oninput=e=>{cfg.vol=+e.target.value;save();vol()};$('calm').onchange=e=>{cfg.calm=e.target.checked;save()};
-document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{cfg.mode=b.dataset.mode;save();ui()});document.querySelectorAll('[data-lay]').forEach(b=>b.onclick=()=>{cfg.lay=b.dataset.lay;save();ui()});
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{cfg.mode=b.dataset.mode;save();ui()});document.querySelectorAll('[data-lay]').forEach(b=>b.onclick=()=>{cfg.lay=b.dataset.lay;loadMaps();save();ui()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&!paused&&!pickOpen&&!placing&&$('end').hidden)pause(true)});
-function ui(){document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode==cfg.mode));document.querySelectorAll('[data-lay]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lay==cfg.lay));$('pads').className=cfg.lay;$('midiBoard').dataset.lay=cfg.lay;
+function ui(){document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode==cfg.mode));document.querySelectorAll('[data-lay]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lay==cfg.lay));$('pads').className=cfg.lay;$('midiBoard').dataset.lay=cfg.lay;ORDER=orderOf();padEl.forEach((b,i)=>b.hidden=ctl['p'+i].hidden=!LAY[cfg.lay].use.includes(i));board();
  PADS.forEach((_,i)=>{ctl['p'+i].querySelector('small').textContent=LAY[cfg.lay].keys[i]});$('ofs').value=cfg.ofs;$('ofsV').textContent=cfg.ofs+' 毫秒';$('vol').value=cfg.vol;$('calm').checked=cfg.calm;size()}
 
 /* ---------- 畫面 ---------- */
 const cv=$('cv'),c=cv.getContext('2d'),RED='#ff525c',GOLD='#ffd34f',MINT='#56e6ce';
 const ICON={bolt:'M4-21-13 3H-2L-6 21 13-5H2Z',fire:'M0-21C3-11 14-7 14 6A14 14 0 0 1-14 6C-14-1-9-4-8-10-4-8-3-5-3-2 2-7 2-14 0-21Z',shield:'M0-20 17-14V0C17 11 9 17 0 21-9 17-17 11-17 0V-14Z',echo:'M0-20A20 20 0 1 0 .1-20ZM0-13A13 13 0 1 1-.1-13ZM0-7A7 7 0 1 0 .1-7Z',bomb:'M0-21 5-12 15-15 12-5 21 0 12 5 15 15 5 12 0 21-5 12-15 15-12 5-21 0-12-5-15-15-5-12Z',charge:'M-6-20H6V-15H12V20H-12V-15H-6ZM-6 0H-1V6H1V0H6V-3H1V-9H-1V-3H-6Z'},P2={};for(const k in ICON)P2[k]=new Path2D(ICON[k]);
 let W=0,H=0,foeR=60,MY=90,bandY=200,B=[],fx=[],dead=0,shake=0,flash=0,mad=0,hitE=0,shown={},half=null,lt=Array(8).fill(-1e9),gh=Array(8).fill(-1e9),ct=Array(8).fill(-1e9),pressed=PADS.map(()=>-1e9),knock={t:-1e9,x:0,y:0,p:1},flat=-1e9;
-function size(){const d=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0);const o=cv.getBoundingClientRect();B=padEl.map(b=>{const q=b.getBoundingClientRect();return{x:q.left-o.left,y:q.top-o.top,w:q.width,h:q.height}});const top=Math.min(...B.map(b=>b.y));foeR=Math.min(top*.27,H*.1,W*.13);MY=Math.max(foeR*1.6+4,(top-52)/2);bandY=top-28}
+function size(){const d=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0);const o=cv.getBoundingClientRect();B=padEl.map(b=>{const q=b.getBoundingClientRect();return{x:q.left-o.left,y:q.top-o.top,w:q.width,h:q.height}});const top=Math.min(...B.filter(b=>b.w).map(b=>b.y));foeR=Math.min(top*.27,H*.1,W*.13);MY=Math.max(foeR*1.6+4,(top-52)/2);bandY=top-28}
 new ResizeObserver(size).observe(cv);new ResizeObserver(size).observe($('pads'));document.fonts?.ready.then(size);
 const M=()=>({x:W/2,y:MY}),FR=()=>foeR,ctr=p=>[B[p].x+B[p].w/2,B[p].y+B[p].h/2];
 const add=o=>{if(fx.length<200)fx.push({t:performance.now(),...o})},say=(txt,o)=>add({k:'txt',txt,d:600,...o}),big=(txt,col)=>{fx=fx.filter(f=>!f.big);say(txt,{big:1,x:W/2,y:bandY,c:col,s:Math.min(34,W/(txt.length+2)),d:1100})};
@@ -670,7 +679,7 @@ function frame(ms){requestAnimationFrame(frame);const dt=Math.min(.05,(ms-prev)/
  if(!cal)foe(pos,ms);if(fight){const n=Math.round(G.shield);for(let k=0;k<n;k++)icon('shield',W/2+foeR*1.9+k*30,MY+foeR*.5,15,SK.shield.c);if(G.burn>=1){icon('fire',W/2-foeR*1.95,MY+foeR*.5,15+Math.min(8,G.burn),SK.fire.c);text('×'+Math.floor(G.burn),W/2-foeR*1.95,MY+foeR*.5+34,16,'#fff')}}
  // PAD 底
  const soon=fight&&!G.drop?G.soon(pos):[],at={};soon.forEach((e,k)=>e.l.forEach(q=>{if(!(q.p in at))at[q.p]={q,k,d:e.s-pos}}));
- for(let p=0;p<8;p++){const b=B[p],r=Math.min(18,b.w*.12),[x,y]=ctr(p),op=cal?p==LAY[cfg.lay].open[0][0]||p==LAY[cfg.lay].open[1][0]:!G||G.open[p],h=Math.max(0,1-(ms-pressed[p])/200);
+ for(let p=0;p<8;p++){const b=B[p];if(!b.w)continue;const r=Math.min(18,b.w*.12),[x,y]=ctr(p),op=cal?p==LAY[cfg.lay].open[0][0]||p==LAY[cfg.lay].open[1][0]:!G||G.open[p],h=Math.max(0,1-(ms-pressed[p])/200);
   if(!op){c.globalAlpha=.22;c.strokeStyle='#fff';c.lineWidth=2;c.setLineDash([6,8]);rr(b.x+2,b.y+2,b.w-4,b.h-4,r);c.stroke();c.setLineDash([]);c.globalAlpha=1;continue}
   c.fillStyle=dr?PADS[(p+Math.floor(pos))%8].c:'#0d0b0c';rr(b.x,b.y,b.w,b.h,r);c.fill();
   const a=at[p],g=Math.max(0,1-(ms-gh[p])/420),L=Math.max(0,1-(ms-lt[p])/260);
@@ -708,7 +717,7 @@ function frame(ms){requestAnimationFrame(frame);const dt=Math.min(.05,(ms-prev)/
  const k=Math.exp(-dt*9);shake*=k;flash*=k;hitE*=Math.exp(-dt*12);mad*=Math.exp(-dt*5);hud(ms)}
 // 選好技能後，每一顆 PAD 直接寫出裝在這裡會怎樣
 function hintPlace(ms){const id=placing.id,S=SK[id];text(`把「${S.n}」裝到哪一顆？直接按那顆`,W/2,bandY,Math.min(26,W*.045),S.c);for(let p=0;p<8;p++){if(!G.open[p])continue;const b=B[p],old=G.sk[p],l=[],m=G.lay.mir(p);if(old)l.push(old.id==id?'升到 2 級':'換掉'+SK[old.id].n);if(G.open[m]&&G.sk[m]?.id==id)l.push('共鳴 ×2');const a=G.lay.adj(p).filter(q=>G.open[q]&&G.sk[q]);if(a.length)l.push('連動'+a.map(q=>SK[G.sk[q].id].n).join('、'));
-  const good=l.some(x=>/升|共鳴|連動/.test(x)),on=sel==padEl[p];c.strokeStyle=on?'#fff':S.c;c.globalAlpha=good||on?1:.5;c.lineWidth=on?9:good?6:3;rr(b.x+3,b.y+3,b.w-6,b.h-6,16);c.stroke();c.globalAlpha=1;if(!old&&!on){c.globalAlpha=.25+.15*Math.sin(ms/200);icon(id,b.x+b.w/2,b.y+b.h/2,Math.min(b.w,b.h)*.2,S.c);c.globalAlpha=1}l.forEach((t,k)=>text(t,b.x+b.w/2,b.y+b.h*(.16+.17*k),Math.min(17,b.w/(t.length+1.2)),/共鳴|升/.test(t)?GOLD:'#fff'))}}
+  const good=l.some(x=>/升|共鳴|連動/.test(x)),on=sel==padEl[p];c.strokeStyle=on?'#fff':S.c;c.globalAlpha=good||on?1:.5;c.lineWidth=on?9:good?6:3;rr(b.x+3,b.y+3,b.w-6,b.h-6,16);c.stroke();c.globalAlpha=1;if(!old&&!on){c.globalAlpha=.25+.15*Math.sin(ms/200);icon(id,b.x+b.w/2,b.y+b.h/2,Math.min(b.w,b.h)*.2,S.c);c.globalAlpha=1}l.forEach((t,k)=>text(t,b.x+b.w/2,b.y+b.h*(.13+.14*k),Math.min(17,b.w/(t.length+1.2)),/共鳴|升/.test(t)?GOLD:'#fff'))}}
 function set(id,v){if(shown[id]!==v){shown[id]=v;$(id).textContent=v}}
 function bar(id,v){v=Math.round(v*200)/200;if(shown['b'+id]!==v){shown['b'+id]=v;$(id).firstElementChild.style.transform=`scaleX(${v})`}}
 function hud(ms){if(!G)return;bar('st',G.stab/100);bar('drop',G.gauge/100);set('stV',Math.ceil(G.stab));const full=G.gauge>=100;$('drop').classList.toggle('full',full&&!G.drop);set('dropT',G.drop?'全部亂打！':full?(dropKey()?'放 DROP！':'DROP：空白鍵'):'DROP '+Math.floor(G.gauge)+'%');
