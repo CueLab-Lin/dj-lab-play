@@ -24,7 +24,7 @@ header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;paddin
 #hp i{background:var(--hot)}
 #pause{grid-row:1/3;grid-column:2;width:44px;height:44px;border-radius:8px;background:#0005;font-weight:900}
 #arena{position:relative;overflow:hidden}
-canvas{position:absolute;inset:0;width:100%;height:100%}
+canvas{position:absolute;inset:0;width:100%;height:100%}@media(max-height:820px){canvas{height:calc(100% - 24px)}}
 #coach{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);background:var(--ink);color:#171314;font-weight:700;padding:5px 14px;border-radius:6px;font-size:15px;text-align:center;width:max-content;max-width:94%}
 #combo{position:absolute;left:max(16px,calc(50% - 480px));top:8px;font-weight:900;line-height:1.1}
 #combo b{display:block;font:400 34px/1 "Dela Gothic One","Noto Sans TC",sans-serif}
@@ -78,7 +78,7 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--hot)}
 .fuse{grid-row:1/6;grid-column:1;width:100%;max-height:270px;align-self:center;overflow:visible}.fuse .hl{color:#56e6ce;animation:hl .18s cubic-bezier(.5,0,.9,.6) both}.fuse .hr{color:#b997ff;animation:hr .18s cubic-bezier(.5,0,.9,.6) both}.fuse .hole{fill:#0c0a0b}.fuse .cut{fill:none;stroke:#0c0a0b;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 .fuse .disc{animation:snap .14s .18s ease-out both}.fuse .snap{font:900 23px "Noto Sans TC","PingFang TC",sans-serif;fill:#fff4d8;stroke:#0c0a0b;stroke-width:6;paint-order:stroke;text-anchor:middle;animation:pop .14s .18s ease-out both}
 .fuse .shield,.fuse .lay{animation:pop .1s .32s both}.fuse .fly{fill:none;stroke:#ffd23f;stroke-width:6;stroke-dasharray:1;animation:fly .2s .42s linear both}.fuse .gold{animation:pop .1s both}.fuse .g0{animation-delay:.6s}.fuse .g1{animation-delay:.7s}.fuse .g2{animation-delay:.8s}
-.fuse .turn{fill:none;stroke:#fff4d8;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;animation:fin .1s .32s both}.fuse .needle{animation:sweep .48s .42s linear both}.fuse .keep{animation:keep .16s both}.fuse .blast{animation:blast .24s both}.fuse .b0{animation-delay:.53s}.fuse .b1{animation-delay:.68s}
+.fuse .turn{fill:none;stroke:#fff4d8;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;animation:fin .1s .32s both}.fuse .needle{animation:sweep .48s .42s linear both}.fuse .keep{animation:keep .16s both}.fuse .blast{animation:blast .24s both}.fuse .b0{animation-delay:.546s}.fuse .b1{animation-delay:.751s}.fuse .b1.blast,.fuse .b1.keep{animation-duration:.145s}
 .still.fuse *,.card.still u{animation-duration:0s!important;animation-delay:0s!important}#build .lit{animation:lit .5s 6 alternate}
 @keyframes hl{from{transform:translateX(-70px);opacity:0}}@keyframes hr{from{transform:translateX(70px);opacity:0}}@keyframes snap{40%{transform:scale(1.08,.94)}}@keyframes pop{from{transform:scale(0);opacity:0}70%{transform:scale(1.25)}}@keyframes fly{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes fin{from{opacity:0}}@keyframes sweep{from{transform:rotate(10deg);opacity:0}5%{opacity:1}to{transform:rotate(-200deg)}}@keyframes keep{50%{transform:scale(1.5)}}@keyframes blast{from{transform:scale(.3);opacity:1}to{transform:scale(1.3);opacity:0}}@keyframes lit{to{background:#fff;box-shadow:0 0 0 4px var(--gold)}}
 @media(max-width:640px){.card.big,.card.big:hover,.card.big.sel{grid-template:none;padding:14px 16px}.fuse{grid-row:auto;max-height:230px}.card.big b{font-size:32px}.card.big strong{font-size:21px}}
@@ -441,7 +441,7 @@ if(!MODES[cfg.mode])cfg.mode='easy';
 const save=()=>{try{localStorage.setItem('pl-loop',JSON.stringify(cfg))}catch{}};
 
 /* ---------- 聲音：全部即時合成 ---------- */
-let clip0,lift,ana,spec=new Uint8Array(64),bus=null,buses=[],duck,wet,dirt,hpf,ac,master,filt,nbuf,t0=0,sched=0,off=null;
+let dry,hands=[],hushT=0,clip0,lift,ana,spec=new Uint8Array(64),bus=null,buses=[],duck,wet,dirt,hpf,ac,master,filt,nbuf,t0=0,sched=0,off=null;
 const hz=m=>440*2**((m-69)/12),tri=r=>[0,[9,2,4].includes(r%12)?3:4,7]; // 和弦都在 A 小調裡，所以怎麼打都和諧
 function audio(){
  if(ac)return;ac=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
@@ -456,6 +456,7 @@ function audio(){
  // 空間感：短殘響；大鼓響時其他聲音讓開，低音更有力
  duck=ac.createGain();duck.connect(filt);wet=ac.createGain();wet.gain.value=.22;const cv2=ac.createConvolver(),ir=ac.createBuffer(2,ac.sampleRate*1.1,ac.sampleRate);for(let q=0;q<2;q++){const x=ir.getChannelData(q);for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*(1-i/x.length)**3.2}cv2.buffer=ir;wet.connect(cv2);cv2.connect(filt);
  buses=PADS.map((_,p)=>{const g=ac.createGain(),n=ac.createStereoPanner();n.pan.value=[0,.05,-.45,0,-.35,.35,0,.5][p];g.connect(n);n.connect(p==0?filt:duck);if(p==1||p>3){const w=ac.createGain();w.gain.value=p==1?.5:1;n.connect(w);w.connect(wet)}return g});
+ dry=ac.createGain();dry.connect(hpf);hands=PADS.map((_,p)=>{const g=ac.createGain(),n=ac.createStereoPanner();n.pan.value=[0,.05,-.45,0,-.35,.35,0,.5][p];g.connect(n);n.connect(dry);if(p==1||p>3){const w=ac.createGain();w.gain.value=p==1?.5:1;n.connect(w);w.connect(wet)}return g});
  nbuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
 const vol=()=>master&&(master.gain.value=(cfg.vol/100)**2*1.1);
 function env(t,v,d,a=.002){const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d);g.connect(bus||filt);return g}
@@ -515,7 +516,7 @@ const chord=s=>{const r=PR[((s>>4)%4+4)%4];return[r,tri(r)]};
 const newMotif=()=>[0,...Array.from({length:7},()=>Math.random()<.3?-1:Math.random()*5|0)];
 const tune=(s,r,x)=>{const i=(s>>1)%8,n=motif[i],bar=(s>>4)%2;return n<0?null:r+[0,x[1],7,12,14][bar&&i>5?(n+2)%5:n]};
 
-function play(pad,s,t,v=1,live){bus=buses[pad];if(pad==0){const g=duck.gain;g.cancelScheduledValues(t);g.setValueAtTime(.45,t);g.linearRampToValueAtTime(1,t+.17)}try{voice(pad,s,t,v);if(G)color(pad,s,t,v,live)}finally{bus=null}}
+function play(pad,s,t,v=1,live){bus=(live?hands:buses)[pad];if(pad==0){const g=duck.gain;g.cancelScheduledValues(t);g.setValueAtTime(.45,t);g.linearRampToValueAtTime(1,t+.17)}try{voice(pad,s,t,v);if(G)color(pad,s,t,v,live)}finally{bus=null}}
 function voice(pad,s,t,v){
  const[r,x]=chord(s),i=((s%16)+16)%16,f=ST.v[pad];if(f){f(t,v,r,x,i);return}
  if(pad==0){osc('sine',165,t,.3,.95*v,42);nz(t,.02,.25*v,'highpass',3000)}
@@ -547,7 +548,7 @@ function layers(s,t){const[r,x]=chord(s),i=s%16,L=(a,v)=>v*(G.has(a)>1?1.35:1);b
  if(G.has('after')&&s<glow&&i%2==0)bell(r+60+[...x,12][(i>>1)%4],t,.3,L('after',.055));
  bus=null}
 function pulse(s,t){ // 底拍，讓玩家隨時抓得到拍子
- const i=s%16,[r,x]=chord(s);if(i%4==0)nz(t,.03,i?.13:.24,'highpass',i?6500:4200);
+ const i=s%16,[r,x]=chord(s);if(i%4==0){bus=dry;nz(t,.03,i?.13:.24,'highpass',i?6500:4200);bus=null}
  if(i==0)x.forEach(m=>osc('triangle',hz(r+24+m),t,G.sd*15,.035,0,.12))}
 // 伴奏跟著連擊等級一層一層加上來：鼓、低音、主旋律、和弦；斷連就掉一層
 function band(s,t,l){const i=s%16,[r,x]=chord(s),bar=s>>4,build=G.drop;
@@ -569,6 +570,9 @@ function dropBar(s,t){const i=s%16,[r,x]=chord(s);if(s==G.drop.start){const g=li
 function riser(){const t=ac.currentTime,at=t0+G.drop.start*G.sd,hush=at-4*G.sd,f=hpf.frequency;f.cancelScheduledValues(t);f.setValueAtTime(30,t);if(hush>t+.05)f.exponentialRampToValueAtTime(650,hush);f.setValueAtTime(20,at-.01);
  for(let k=2;k<=8;k++){const b=at-4*k*G.sd,n=k>5?1:k>3?2:4;if(b>t)for(let j=0;j<n;j++)nz(b+j*4*G.sd/n,.09,.3+.05*(5-Math.min(5,k)),'bandpass',1300+(8-k)*220)}
  const d=Math.max(.15,hush-t);nz(t,d,.28,'bandpass',300,7000);const o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(hz(PR[0]+24),t);o.frequency.exponentialRampToValueAtTime(hz(PR[0]+48),t+d);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.12,t+d);g.gain.setValueAtTime(0,t+d);o.connect(g);g.connect(filt);o.start(t);o.stop(t+d+.02)}
+// 擋下：短而重的一撞。漏擋：伴奏悶住半拍，節拍和手上的音照常
+function clank(heavy){const t=ac.currentTime,v=heavy?1:.8;bus=dry;osc('sine',heavy?170:210,t,heavy?.15:.1,.75*v,heavy?38:52);nz(t,.028,.5*v,'lowpass',1500);osc('triangle',640,t,.05,.2*v,300);bus=null}
+function hushed(){const t=ac.currentTime;hushT=t+2*G.sd;bus=dry;osc('sine',92,t,.16,.45,36);bus=null}
 let boomT=0;function boomS(){const t=ac.currentTime;if(t-boomT<.09)return;boomT=t;if(G.has('combo'))[0,1,2].forEach(k=>osc('sine',[240,180,120][k],t+k*G.sd*.5,.16,.4,[150,110,70][k]));else{osc('sine',130,t,.35,.5,34);nz(t,.22,.22,'lowpass',2400,200)}}
 function schedule(){
  if(!G||ac.state!='running')return;
@@ -712,7 +716,7 @@ const EVENTS=[
   {n:'一起合奏',d:'下一場開打時 DROP 直接集滿。',f(){G.gauge=100}}]}];
 function gift(l){const a=G.cards(true,9).filter(x=>!x.old);if(!a.length){G.heal(30);return'四格都滿級了，改為回復 30 點血量'}const x=a[Math.random()*a.length|0];got(x.id,l);return`獲得${SK[x.id].n}（2 級）`}
 // 拿到能力：記住下一場要說明的內容，曲風跟著佔最多格的樂手走
-function got(id,lv){const had=G.on(id),old=[...G.duos];G.learn(id,lv);const a=SK[id],f=G.duos.find(d=>!old.includes(d));run.tip=`${a.n}：${had?a.u:a.d}`;if(f){run.duoNew=f;run.tip=`${DUO[f].n}：${DUO[f].d}`}if(run.style!=G.kit){run.style=G.kit;style(G.kit)}}
+function got(id,lv){const had=G.on(id),old=[...G.duos];G.learn(id,lv);const a=SK[id],f=G.duos.find(d=>!old.includes(d));run.tip=`${a.n}：${had?a.u:a.d}`;if(f){run.duoNew=f;run.tip=`${DUO[f].n}：${DUO[f].say}`}if(run.style!=G.kit){run.style=G.kit;style(G.kit)}}
 const hue=id=>SKIN[SK[id].by].c,lvl=id=>G.on(id)>1?' 2 級':'';
 function card(o){
  const a=SK[o.id],p=Object.values(DUO).find(d=>d.a==o.id||d.b==o.id),q=p&&(p.a==o.id?p.b:p.a),fuse=q&&!o.up&&G.on(q),lost=o.old&&G.duos.find(d=>DUO[d].a==o.old||DUO[d].b==o.old);
@@ -733,7 +737,7 @@ function demoTick(){if(!demo||paused||pickOpen||G.state!='fight')return;const n=
  if(b>=10&&G.gauge>=100&&!demo.end&&i==8){noteT=0;hit(0);hit(7);return}
  const m=G.marks(s);if(!m)return;if(m.atk.has(i))hit(pick(1));if(m.gold.has(i))hit(pick(0))}
 function boot(mode){unDemo();
- audio();ac.resume();G=new Battle(mode);glow=-1;style('base');t0=ac.currentTime+.25;sched=0;off=null;sync();errs=[];coachN={block:0,crit:0,loop:0,drop:0};paused=false;dead=0;fx.length=0;hpf.frequency.cancelScheduledValues(0);hpf.frequency.value=20;dirt.gain.value=0;lift.gain.cancelScheduledValues(0);lift.gain.value=.72;$('build').textContent='';
+ audio();ac.resume();G=new Battle(mode);glow=-1;met=-1;hushT=0;style('base');t0=ac.currentTime+.25;sched=0;off=null;sync();errs=[];coachN={block:0,crit:0,loop:0,drop:0};paused=false;dead=0;fx.length=0;hpf.frequency.cancelScheduledValues(0);hpf.frequency.value=20;dirt.gain.value=0;lift.gain.cancelScheduledValues(0);lift.gain.value=.72;$('build').textContent='';
  ['title','end','menu','pick'].forEach(i=>$(i).hidden=true);pickOpen=0;document.activeElement?.blur()}
 // 所有選擇都走這裡，所以全程可以用 PAD 操作
 function ask(title,items,cb,{text='',map=false,wait=700,pads=0}={}){$('cards').className=pads?'eight':'';
@@ -814,10 +818,17 @@ const lane=p=>R*(p<4?.55:.83),ang=i=>(FD||(G?G.dir:1))*i/16*Math.PI*2-Math.PI/2,
 const M=()=>({x:W/2,y:H/2}),BAND=l=>l?[R*.42,R*.68]:[R*.71,R*.96];
 const add=o=>{if(fx.length<240)fx.push({t:performance.now(),...o})},say=(txt,o)=>add({k:'txt',txt,d:700,...o}),big=(txt,col='#ffd23f',s=44,d=1100)=>say(txt,{x:W/2,y:H/2-R*.62,c:col,s,d});
 const burst=(x,y,n,v,z,d)=>{for(let k=0;k<n;k++){const a=Math.random()*6.3,q=v*(.35+Math.random());add({k:'bit',x,y,vx:Math.cos(a)*q,vy:Math.sin(a)*q,c:PADS[k%8].c,d,z})}};
+// 擋下的瞬間：怪物往反方向彈開，唱盤順著撞擊方向頂一下。不等判定時間結束，按下去就有
+let knock={t:-1e9,x:0,y:0,p:1},flat=-1e9,met=-1;
+function impact(i,heavy,x,y){const a=ang(i),t=performance.now();knock={t,x:-Math.cos(a),y:-Math.sin(a),p:heavy?1.5:1};clank(heavy);say('擋下',{x,y:y-20,c:'#fff',s:heavy?32:26,d:450});add({k:'ring',x,y,r:heavy?86:62,c:'#fff',d:240,w:heavy?13:9});
+ for(let k=0;k<(heavy?14:9);k++){const b=a+Math.PI+(Math.random()-.5)*1.5,v=170+Math.random()*230;add({k:'bit',x,y,vx:Math.cos(b)*v,vy:Math.sin(b)*v,c:k%2?'#fff':'#ff4538',d:300,z:7})}}
+function guardHit(e,x,y){if(e.g=='off'||e.pad>3||G.drop||G.state!='fight')return;const s=near16(e.i),mk=G.marks(s),n=mk&&mk.atk.get(e.i);if(!n||met==s)return;if(mk.keys?mk.keys.get(e.i)!=e.pad:(G.left.get(s)?.size||0)<n)return;met=s;impact(e.i,n>1,x,y)}
+// 彈簧：先衝出去再晃回來
+const spring=(u,p)=>u<0||u>320?0:Math.exp(-u/85)*Math.cos(u/38)*p*Math.min(1,u/12+.35);
 let noteT=0,noteS='';const note=(t,d)=>{noteS=t;noteT=performance.now()+d};
 function timing(p,late,bad){const t=padEl[p].querySelector('.tip');t.textContent=bad?(late?'太晚':'太早'):late?'稍晚':'稍早';t.className='tip show'+(bad?' bad':'');clearTimeout(t.off);t.off=setTimeout(()=>t.className='tip',bad?900:500)}
 function flush(){const m=M();for(const e of G.take()){const at=e.i??((shown.pos||0)%16),[x,y]=e.pad===undefined?[W/2,H/2]:pt(at,lane(e.pad));
- if(e.t=='judge'){const ok=e.g!='off',col=!ok?'#ff4538':e.g=='perfect'?'#fff':'#c9d6c2';
+ if(e.t=='judge'){guardHit(e,x,y);if(e.g=='perfect'&&performance.now()-flat>110)flat=performance.now();const ok=e.g!='off',col=!ok?'#ff4538':e.g=='perfect'?'#fff':'#c9d6c2';
   fx=fx.filter(f=>!f.judge);if(e.g!='perfect')timing(e.pad,e.err>0,!ok);
   say(ok?(e.g=='perfect'?'PERFECT':'GOOD'):'失誤',{judge:1,x:W/2,y:H/2+R*.345,c:col,s:Math.max(18,R*.085),d:420});
   if(ok){add({k:'ring',x,y,r:e.g=='perfect'?56:32,c:PADS[e.pad].c,d:320,w:7});add({k:'shot',x0:padX[e.pad].x,y0:H,x,y,c:PADS[e.pad].c,w:(e.g=='perfect'?16:8)+G.level*3,d:210});punch=Math.max(punch,e.g=='perfect'?.008+.004*G.level:0);
@@ -828,8 +839,8 @@ function flush(){const m=M();for(const e of G.take()){const at=e.i??((shown.pos|
   if(e.crit){if(G.has('eye')){const[r0,x0]=chord(G.next);[0,1,2].forEach(k=>bell(r0+60+x0[k],ac.currentTime+k*.05,.35,.09))}shake=Math.max(shake,5);coachN.crit++;add({k:'ring',x:m.x,y:m.y,r:R*.5,c:'#ffd23f',d:260,w:8})}
   if(e.boom){boomS();add({k:'ring',x:m.x,y:m.y,r:R*.7,c:'#ffb02e',d:380,w:12});shake=Math.max(shake,8)}
   if(e.volley){shake=14;punch=.05;for(let k=0;k<3;k++)add({k:'ring',x:m.x,y:m.y,r:R*(.7+k*.6),c:PADS[(e.i+k)%8].c,d:420,w:14});for(let p=0;p<8;p++)for(let i=0;i<16;i++)if(G.tr[p][i]&&fx.length<140){const[a,b]=pt(i,lane(p));add({k:'shot',x0:a,y0:b,x:m.x,y:m.y,c:PADS[p].c,w:5,d:170})}}}
- if(e.t=='block'){if(G.has('thorn')){const t=ac.currentTime;[2100,3170,4630].forEach(f=>osc('square',f,t,.35,.05));nz(t,.3,.14,'highpass',6500)}coachN.block++;say('擋下',{x,y:y-20,c:'#fff',s:24});add({k:'ring',x,y,r:56,c:'#fff',d:300,w:7})}
- if(e.t=='strike'){mad=1;shake=16;flash=.5;add({k:'claw',i:e.i,d:350})}
+ if(e.t=='block'){if(G.has('thorn')){const t=ac.currentTime;[2100,3170,4630].forEach(f=>osc('square',f,t,.35,.05));nz(t,.3,.14,'highpass',6500)}coachN.block++}
+ if(e.t=='strike'){hushed();mad=1;shake=16;flash=.5;add({k:'claw',i:e.i,d:350})}
  if(e.t=='static')add({k:'noise',i:e.i,d:200});
  if(e.t=='level')say('傷害 ×'+(1+.25*e.level),{x:Math.max(90,W/2-480+80),y:96,c:'#ffd23f',s:22,d:1000});
  if(e.t=='exact')say('指定命中',{x:W/2,y:H/2-R*.75,c:PADS[e.pad].c,s:30,d:800});
@@ -903,7 +914,7 @@ function rim(g,pos){const n=g.need(),C=SKIN.wave.c;c.save();c.lineWidth=R*.05;
 function text(t,x,y,s,col){c.font=/[^ -~×]/.test(t)?`900 ${s}px "Noto Sans TC","PingFang TC",sans-serif`:`${s}px "Dela Gothic One","Noto Sans TC",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.lineWidth=Math.max(4,s*.16);c.strokeStyle=col=='#171314'?'#fbf6e6':'#171314';c.lineJoin='round';c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y)}
 function foe(pos,ms){ // 喇叭怪：身體隨拍子鼓動，眼睛跟著指針看
  const F=G?G.foe:FOES.king,beat=1-(((pos/4)%1)+1)%1,r=R*(F.boss?.285:.255)*(1+.05*beat**3-.09*hitE),col=F.c,n=F.sp,m=M();
- c.save();c.translate(m.x,m.y);if(dead){const u=Math.min(1,(ms-dead)/500);c.scale(1-.35*u,1-.35*u);c.rotate(.5*u);c.globalAlpha=1-.45*u}
+ c.save();const sp=G?spring(ms-knock.t,knock.p)*R*(cfg.calm?.05:.13):0,sq=ms-flat;c.translate(m.x+knock.x*sp,m.y+knock.y*sp);if(G&&sq>=0&&sq<110&&!dead){const z=(sq<40?1:1-(sq-40)/70)*(cfg.calm?.5:1);c.translate(0,r*.16*z);c.scale(1+.17*z,1-.24*z)}if(dead){const u=Math.min(1,(ms-dead)/500);c.scale(1-.35*u,1-.35*u);c.rotate(.5*u);c.globalAlpha=1-.45*u}
  if(!cfg.calm)c.translate((Math.random()-.5)*hitE*8,(Math.random()-.5)*hitE*8);
  c.fillStyle='#0006';c.beginPath();c.arc(5,8,r*1.12,0,7);c.fill();
  c.fillStyle=hitE>.75?'#fff':col;c.beginPath();for(let k=0;k<n*2;k++){const a=k/n*Math.PI+Math.sin(ms/900)*.15,q=r*(k%2?.93:F.dent+.1*beat+mad*.25);c.lineTo(Math.cos(a)*q,Math.sin(a)*q)}c.closePath();c.fill();
@@ -931,12 +942,12 @@ const DEMO=new Battle('easy',()=>.4);[[3,0],[3,8],[4,4],[4,12],[2,6],[5,10],[1,4
 let prev=0;
 function frame(ms){
  requestAnimationFrame(frame);demoTick();const dt=Math.min(.05,(ms-prev)/1000);prev=ms;
- if(G&&!paused&&ac.state=='running'){sync();schedule();G.advance(now());flush();const f=G.stab<30&&G.state=='fight'?1300:18000;filt.frequency.setTargetAtTime(f,ac.currentTime,.12);dirt.gain.setTargetAtTime(G.has('edge')&&G.state=='fight'?(1-G.stab/100)*.75:0,ac.currentTime,.2)}
+ if(G&&!paused&&ac.state=='running'){sync();schedule();G.advance(now());flush();const f=G.stab<30&&G.state=='fight'?1300:18000;const hush=ac.currentTime<hushT;filt.frequency.setTargetAtTime(hush?240:f,ac.currentTime,hush?.012:.05);dirt.gain.setTargetAtTime(G.has('edge')&&G.state=='fight'?(1-G.stab/100)*.75:0,ac.currentTime,.2)}
  const g=G||DEMO,pos=G?(paused?shown.pos||0:shown.pos=now()):ms/145;if(!W||!padX.length)return;
  const calm=cfg.calm,dr=G&&G.inDrop(pos),bl=G&&G.drop&&!dr,lv=g.level;
  const kit=G&&g.kit,sk=SKIN[kit],stage=dr?(sk?sk.dr:['#ffd23f','#ff6a2b'])[calm||Math.floor(pos/2)%2?1:0]:bl?(sk?'#0c0a12':'#0a2f2d'):(sk?sk.bg:['#0f4a47','#0e5a50','#126b58','#1b7d59','#2f8f52'])[lv];
  if(shown.stage!=stage){$('app').style.setProperty('--stage',stage);$('app').classList.toggle('dr',!!dr);shown.stage=stage}$('app').style.transition=dr?'none':'';
- c.clearRect(0,0,W,H);c.save();if(!calm){c.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);const z=1+punch;c.translate(W/2,H/2);c.scale(z,z);c.translate(-W/2,-H/2)}
+ c.clearRect(0,0,W,H);c.save();if(!calm){c.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);const z=1+punch;const jolt=-spring(ms-knock.t,knock.p)*R*.028;c.translate(knock.x*jolt,knock.y*jolt);c.translate(W/2,H/2);c.scale(z,z);c.translate(-W/2,-H/2)}
  const s0=Math.floor(pos);
  // 唱片外圈頻譜，連擊越高越長
  if(G&&ana&&!paused){ana.getByteFrequencyData(spec);const N=64;c.lineWidth=Math.max(3,R*.045);for(let k=0;k<N;k++){const v=(spec[2+Math.min(k,N-k)]||0)/255,a=k/N*Math.PI*2+Math.PI/2,b0=sk?1.055:.98,l=R*(b0+.02+(.03+.07*lv/4+(dr?.12:0))*v*1.6);c.strokeStyle=dr?'#171314':sk?sk.c:lv>3?'#ffd23f':lv>1?PADS[4+k%4].c:'#fbf6e6';c.globalAlpha=.35+.5*v;c.beginPath();c.moveTo(W/2+Math.cos(a)*R*b0,H/2+Math.sin(a)*R*b0);c.lineTo(W/2+Math.cos(a)*l,H/2+Math.sin(a)*l);c.stroke()}c.globalAlpha=1}
@@ -996,7 +1007,7 @@ function hud(ms,pos,near){
  if(shown.h!==h){shown.h=h;$('coach').textContent=h;$('coach').hidden=!h}}
 
 requestAnimationFrame(frame);
-window.__t={get maps(){return maps},get sel(){return sel?.textContent},nav,confirmSel,SK,DUO,got,build,get sk(){return SKIN},get demo(){return demo},get clip(){return clip0},get master(){return master},get ac(){return ac},style,get near(){return shown},get G(){return G},now,press,get errs(){return errs},get run(){return run},go,choose,G2:()=>({fx:fx.length}),get picking(){return pickOpen}};
+window.__t={get maps(){return maps},get sel(){return sel?.textContent},nav,confirmSel,get feel(){return{knock,flat,hushT,met,filt:filt.frequency.value}},SK,DUO,got,build,get sk(){return SKIN},get demo(){return demo},get clip(){return clip0},get master(){return master},get ac(){return ac},style,get near(){return shown},get G(){return G},now,press,get errs(){return errs},get run(){return run},go,choose,G2:()=>({fx:fx.length}),get picking(){return pickOpen}};
 }
 </script>
 </body>
