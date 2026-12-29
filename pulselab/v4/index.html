@@ -469,7 +469,7 @@ function dropBar(s,t){const i=s%16,[r,x]=chord(s);if(s==G.drop.start){const g=li
  if(ST.k.includes(i)||i==0)play(0,s,t,1);if(ST.s.includes(i))play(1,s,t,.95);bus=duck;nz(t,.045,i%4==2?.24:.12,'highpass',7500);
  if(i%2==0){voice(3,s,t,.8);const m=tune(s,r,x)??r;for(const e of[.994,1,1.006])syn('sawtooth',hz(m+36)*e,t,.26,.11,7500,1600,1);osc('square',hz(m+48),t,.2,.05)}
  if(i%4==0)x.forEach(m=>syn('sawtooth',hz(r+36+m),t,.3,.1,6000,900,1));
- if(s>=G.drop.start+8&&i%2==0&&tune(s,r,x)===null)sonar(s,t,.14,.06,1);
+ if(s>=G.drop.start+8&&i%2==0&&(tune(s,r,x)===null||s==G.drop.start+14&&motif.slice(4).every(n=>n>=0)))sonar(s,t,.14,.06,1);
  if(i==0){nz(t,1.4,.5,'highpass',2500);osc('sine',120,t,1.1,.8,28)}bus=null}
 // 按下 DROP 先把伴奏抽掉半拍，拍點聲留著
 // 鋪陳：抽掉低頻、小鼓越滾越密、音高爬升，最後一拍全部靜音，再落下
@@ -669,10 +669,11 @@ function demoStart(){audio();ac.resume();G=new Battle('normal','six');t0=ac.curr
  demo={lay:cfg.lay,tip:cfg.tip,s:-1};cfg.lay='six';cfg.tip='light';const f={...fightsOf('six','normal')[4],hp:1e7,dmg:0,figs:['sweep','roll','hop','pong']};run={i:4,f:[]};f.figs.forEach(k=>G.seen[k]=9);style('acid');retime(124);G.begin(0,f);G.f=f;
  ['title','menu','end','pick'].forEach(i=>$(i).hidden=true);document.body.classList.add('calm');$('demoUI').hidden=false;mark1(null);document.activeElement?.blur();ui()}
 function demoEnd(){if(!demo)return;cfg.lay=demo.lay;cfg.tip=demo.tip;demo=null;$('demoUI').hidden=true;document.body.classList.remove('calm');home()}
+// 先按再往前算，畫面卡一下也不會被記成漏掉
+function demoHit(pos){if(!G.inDrop(pos))for(const q of G.cues)if(!q.hit&&!q.miss&&pos>=q.s){G.hit(q.p,q.s);play(q.p,q.s,ac.currentTime,.9,true)}}
 function demoTick(pos){const a=G.startBar*16,b=Math.floor((pos-a)/16),n=Math.max(0,Math.min(4,b));if(!G.drop&&!demo.dropped&&n!=G.hype){G.hype=n;G.emit('hype')}
  if(b>=5&&pos>a+82&&!demo.dropped){demo.dropped=1;G.gauge=100;G.tryDrop(pos);flush();riser()}
  const s=Math.floor(pos);if(G.inDrop(pos)){if(s!=demo.s){demo.s=s;for(const p of[1+s%6,6-(s*2)%6]){G.hit(p,s);play(p,s,ac.currentTime,.8,true)}}}
- else for(const q of G.cues)if(!q.hit&&!q.miss&&pos>=q.s){G.hit(q.p,q.s);play(q.p,q.s,ac.currentTime,.9,true)}
  if(demo.dropped&&!G.drop){demo.end??=pos+6;if(pos>demo.end)demoEnd()}}
 $('demoBtn').onclick=demoStart;$('demoStop').onclick=demoEnd;
 function home(){G=null;run=null;placing=null;ui();paused=false;ac?.suspend();['end','menu','pick'].forEach(i=>$(i).hidden=true);pickOpen=0;$('title').hidden=false}
@@ -769,8 +770,17 @@ function far(){const st=station(),k=[st,W,H,MY,RW,dpr()].map(x=>Math.round(x*10)
  // 舷窗框：深色金屬圈和螺絲
  g.globalAlpha=1;g.lineWidth=R*.085;g.strokeStyle='#0a1b36';g.beginPath();g.arc(x,y,R*1.04,0,TAU);g.stroke();g.lineWidth=2.5;g.strokeStyle='#24507a';for(const z of[1,1.083]){g.beginPath();g.arc(x,y,R*z,0,TAU);g.stroke()}g.fillStyle='#2b5a85';for(let i=0;i<24;i++){const a=(i+.5)/24*TAU;g.beginPath();g.arc(x+Math.cos(a)*R*1.042,y+Math.sin(a)*R*1.042,R*.011,0,TAU);g.fill()}
  return o}
-// 0 有光束和刻紋、1 點燈、2 鼓膜伸縮、3 刻紋反轉、4 水流匯聚。全部在 PAD 底下
-function stage(pos,ms,l,calm){const x=W/2,y=MY,R=RW,r=foeR,D=l>4,b=calm?.35:(1-((pos/4)%1+1)%1)**2;c.globalAlpha=1;c.drawImage(far(),0,0,W,H);
+// 艙體一級一級張開：0 收著、1 兩側刻度、2 音箱、3 外殼解鎖、4 等化器翼。lvA 是現在張開到哪
+let lvA=0,lvT=0;const openK=k=>1-(1-Math.max(0,Math.min(1,lvA-k+1)))**3;
+// 4 級的雙翼：鰓往外長成一格一格的等化器。DROP 時每一根轉成黑膠外圈的刻度
+function wings(pos,calm,D){const o=openK(4);if(o<.02)return;const x=W/2,y=MY,r=foeR,tall=H>W,n=9,m=!D?0:calm?1:1-(1-Math.max(0,Math.min(1,(pos-G.drop.start+.4)/2.4)))**2,far1=Math.max(r*1.7,W*(tall?.47:.35)),b=calm?.5:(1-((pos/4)%1+1)%1)**2;c.lineCap='round';c.lineJoin='round';
+ const at=i=>{const u=(i+.5)/n;return[(r*.8+(far1-r*.8)*u)*o,-r*(tall?.1+.62*Math.sin(u*2.1):.1+.42*Math.sin(u*3.1)-.42*u*u)*o,r*(.42+1.15*Math.sin(.35+u*2.3))*o]};
+ if(m<1)for(const d of[-1,1]){c.globalAlpha=(1-m)*.95;c.strokeStyle='#0f4a6b';c.lineWidth=r*.16;for(let k=0;k<2;k++){c.beginPath();c.moveTo(x+d*r*.6,y);for(let i=0;i<n;i++){const[a,q]=at(i);c.lineTo(x+d*a,y+q)}c.stroke();c.strokeStyle=TEAL;c.lineWidth=4}}
+ const pt=new Path2D(),pv=new Path2D();for(const d of[-1,1])for(let i=0;i<n;i++){const[a,q,h0]=at(i),v=calm?.8:.55+.45*Math.abs(Math.sin(pos*.55+i*1.9))*(.45+.55*b),h=h0*v,g=(i-(n-1)/2)*.33,n1=d>0?g:Math.PI-g,R=RW*1.0,X=d*a*(1-m)+Math.cos(n1)*R*m,Y=q*(1-m)+Math.sin(n1)*R*m,L=h*(1-m)+RW*.15*m,w=Math.min(r*.17,(far1-r*.8)/n*.62)*(1-m*.35),z=(n1-(d>0?0:Math.PI)+d*Math.PI/2)*m,k=Math.max(2,Math.round(L/(r*.13))),cs=Math.cos(z),sn=Math.sin(z),hh=L/k*.34;for(let j=0;j<k;j++){const e=Math.abs(j-(k-1)/2)/(k/2),P=e>.62?pv:pt,o1=(j-k/2)*L/k+hh,Q=(a,b)=>[x+X+a*cs-b*sn,y+Y+a*sn+b*cs];P.moveTo(...Q(-w/2,o1-hh));P.lineTo(...Q(w/2,o1-hh));P.lineTo(...Q(w/2,o1+hh));P.lineTo(...Q(-w/2,o1+hh))}}
+ c.globalAlpha=(m?.75:.95)*o;c.fillStyle=TEAL;c.fill(pt);c.fillStyle=VIO;c.fill(pv);
+ c.globalAlpha=1}
+// 全部在 PAD 底下
+function stage(pos,ms,l,calm){const x=W/2,y=MY,R=RW,r=foeR,D=l>4,b=calm?.35:(1-((pos/4)%1+1)%1)**2;const dt=Math.max(0,Math.min(.05,(ms-lvT)/1000));lvT=ms;lvA=calm?l:l>lvA?Math.min(l,lvA+dt*3.2):Math.max(l,lvA-dt*2.4);c.globalAlpha=1;c.drawImage(far(),0,0,W,H);if(lvA<1){c.globalAlpha=.34*(1-lvA);c.fillStyle='#050d1e';c.beginPath();c.arc(x,y,R,0,TAU);c.fill();c.globalAlpha=1}
  c.save();c.beginPath();c.rect(0,0,W,D?H:FB+14);c.clip();
  // 兩束斜光，每四拍慢慢擺動
  const sw=calm?0:Math.sin(pos/16*Math.PI)*.052;c.save();c.beginPath();c.arc(x,y,R,0,TAU);c.clip();for(const[d,w,al]of[[-1,.13,.13],[1,.17,.1]]){const a=Math.PI/2+d*.42+sw,X=x+d*-R*.05+d*R*.55,Y=y-R*1.15;c.globalAlpha=al+.04*b;c.fillStyle='#9df3ff';c.beginPath();c.moveTo(X-R*.05,Y);c.lineTo(X+R*.05,Y);c.lineTo(X+Math.cos(a+w)*-R*2.6,Y+Math.sin(a+w)*R*2.6);c.lineTo(X+Math.cos(a-w)*-R*2.6,Y+Math.sin(a-w)*R*2.6);c.fill()}
@@ -778,12 +788,15 @@ function stage(pos,ms,l,calm){const x=W/2,y=MY,R=RW,r=foeR,D=l>4,b=calm?.35:(1-(
  if(l==4){const n=W<600?14:24;c.lineCap='round';for(let k=0;k<n;k++){const z=calm?.45:((pos/8+k*.382)%1+1)%1,a=k*2.4+z*.9,q=R*(1-z)+r*1.2*z,a2=a+.24,q2=q-R*.1;c.globalAlpha=.75*Math.sin(z*3.1);c.strokeStyle=k%3?TEAL:VIO;c.lineWidth=2+4*z;c.beginPath();c.moveTo(x+Math.cos(a)*q,y+Math.sin(a)*q);c.quadraticCurveTo(x+Math.cos(a+.13)*(q-R*.03),y+Math.sin(a+.13)*(q-R*.03),x+Math.cos(a2)*q2,y+Math.sin(a2)*q2);c.stroke()}}
  c.restore();
  // 舷窗內圈的黑膠刻紋
- const rot=calm?0:l>2?-pos*.07:pos*.02;c.strokeStyle=l>2?VIO:'#5fb6d6';for(let k=0;k<4;k++){c.globalAlpha=(l>2?.55:.22)+.1*b;c.lineWidth=l>2?3:1.6;c.beginPath();for(let j=0;j<3;j++){const a=(k%2&&l>2?-1:1)*rot+j*2.094+k*.5;c.moveTo(x+Math.cos(a)*R*(.965-k*.032),y+Math.sin(a)*R*(.965-k*.032));c.arc(x,y,R*(.965-k*.032),a,a+1.75)}c.stroke()}
+ const rot=calm?0:l>2?-pos*.07:pos*.02;c.strokeStyle=l>2?VIO:'#5fb6d6';for(let k=0;k<(l?l>2?4:2:1);k++){c.globalAlpha=(l>2?.55:.22)+.1*b;c.lineWidth=l>2?3:1.6;c.beginPath();for(let j=0;j<3;j++){const a=(k%2&&l>2?-1:1)*rot+j*2.094+k*.5;c.moveTo(x+Math.cos(a)*R*(.965-k*.032),y+Math.sin(a)*R*(.965-k*.032));c.arc(x,y,R*(.965-k*.032),a,a+1.75)}c.stroke()}
  // 舷窗兩側各八段燈
- const lit=l>3?8:l?2+l*2:2;for(const d of[-1,1])for(let k=0;k<8;k++){const a=(d<0?Math.PI:0)-d*(k-3.5)*.115,on=k<lit;c.globalAlpha=on?(calm?.8:.35+.65*b):.5;c.strokeStyle=on?k>5?VIO:TEAL:'#173a5c';c.lineWidth=R*.042;c.lineCap='butt';c.beginPath();c.arc(x,y,R*1.042,a-.045,a+.045);c.stroke()}
+ const lit=l?Math.min(8,2+l*2):0;for(const d of[-1,1])for(let k=0;k<8;k++){const a=(d<0?Math.PI:0)-d*(k-3.5)*.115,on=k<lit;c.globalAlpha=on?(calm?.8:.35+.65*b):.5;c.strokeStyle=on?k>5?VIO:TEAL:'#173a5c';c.lineWidth=R*.042;c.lineCap='butt';c.beginPath();c.arc(x,y,R*1.042,a-.045,a+.045);c.stroke()}
  // 側邊沉在海底的音箱，寬螢幕才放得下
- const room=W/2-R*1.09;if(room>86){const s=Math.min(room*.42,FB*.15,62);for(const d of[-1,1]){const X=x+d*(R*1.09+room*.5),Y=FB+10-s*1.85;c.globalAlpha=1;c.fillStyle='#071226';rr(X-s*1.05,Y-s*1.8,s*2.1,s*3.7,10);c.fill();c.strokeStyle=l>1?TEAL:'#24507a';c.lineWidth=l>1?3:2;c.stroke();for(const[o,q]of[[-1.02,.48],[.52,.9]]){const z=s*q*(1+(l>1?.05+.05*l:.02)*b),col=l>1?q>.6?TEAL:VIO:'#2f6390';for(const[u,f]of[[1,col],[.84,'#0b2140'],[.52,'#123258'],[.26+.1*b,col]]){c.fillStyle=f;c.beginPath();c.arc(X,Y+o*s,z*u,0,TAU);c.fill()}}}}
- if(D)vinyl(pos,ms,calm);c.restore();c.globalAlpha=1}
+ const room=W/2-R*1.09,side=room>86,o2=openK(2);if(side||H>W){const s=side?Math.min(room*.42,FB*.15,62):W*.062;for(const d of[-1,1]){const X=side?x+d*(R*1.09+room*.5):x+d*(W/2-s*1.35),Y=side?FB+10-s*1.85:Math.min(FB-s*1.8,y+R*1.02+s*1.2),ed=X-d*s*1.05;
+ // 收著的時候只看到艙門
+ if(o2<1){c.globalAlpha=.8*(1-o2);c.strokeStyle='#1d4468';c.lineWidth=2;rr(X-s*1.05,Y-s*1.8,s*2.1,s*3.7,10);c.stroke();c.beginPath();c.moveTo(X,Y-s*1.8);c.lineTo(X,Y+s*1.9);c.stroke();c.fillStyle='#1d4468';for(const q of[-1.35,1.45]){c.beginPath();c.arc(X-s*.8,Y+q*s,3,0,TAU);c.arc(X+s*.8,Y+q*s,3,0,TAU);c.fill()}}
+ if(o2<.02)continue;c.save();c.translate(ed,0);c.scale(o2,1);c.translate(-ed,0);c.globalAlpha=1;c.fillStyle='#071226';rr(X-s*1.05,Y-s*1.8,s*2.1,s*3.7,10);c.fill();c.strokeStyle=l>1?TEAL:'#24507a';c.lineWidth=l>1?3:2;c.stroke();for(const[o,q]of[[-1.02,.48],[.52,.9]]){const z=s*q*(1+(l>1?.05+.05*l:.02)*b),col=l>1?q>.6?TEAL:VIO:'#2f6390';for(const[u,f]of[[1,col],[.84,'#0b2140'],[.52,'#123258'],[.26+.1*b,col]]){c.fillStyle=f;c.beginPath();c.arc(X,Y+o*s,z*u,0,TAU);c.fill()}}c.restore()}}
+ if(D)vinyl(pos,ms,calm);wings(pos,calm,D);c.restore();c.globalAlpha=1}
 // DROP：海水往兩側分開，露出佔滿舷窗的巨型黑膠，六圈刻紋對應六顆 PAD
 function vinyl(pos,ms,calm){const x=W/2,y=MY,R=RW*1.09,t=pos-G.drop.start,use=LAY[cfg.lay].use,k=[R,dpr()].join();if(wakeK!=k){wakeK=k;const[o,g]=sheet(R*2,R*2);wakeC=o;g.translate(R,R);const q=g.createRadialGradient(0,0,R*.3,0,0,R);q.addColorStop(0,'#10122a');q.addColorStop(1,'#04060f');g.fillStyle=q;g.beginPath();g.arc(0,0,R,0,TAU);g.fill();for(let i=0;i<34;i++){g.globalAlpha=i%4?.16:.38;g.strokeStyle='#7f8fd0';g.lineWidth=1.2;g.beginPath();g.arc(0,0,R*(.44+.016*i),0,TAU);g.stroke()}g.globalAlpha=1;g.strokeStyle='#4d5fa8';g.lineWidth=5;g.beginPath();g.arc(0,0,R-3,0,TAU);g.stroke()}
  const u=calm?1:Math.max(0,Math.min(1,(t+.4)/2.2)),op=1-(1-u)**3;c.save();c.beginPath();c.rect(x-R*op,0,R*2*op,H);c.clip();c.globalAlpha=1;c.drawImage(wakeC,x-R,y-R,R*2,R*2);
@@ -828,7 +841,10 @@ function foe(pos,ms){const F=G?G.foe:FOES.king,k=F.k,r=foeR,m=M(),calm=cfg.calm,
   if(k==4){c.fillStyle=VIO;for(let i=-2;i<3;i++){c.globalAlpha=.45+.55*t;c.beginPath();c.arc(i*.27,-(1.42-Math.abs(i)*.14+.05*t),.055,0,TAU);c.fill()}c.globalAlpha=1}};
  // 倒下：外殼裂成兩半，露出紫色核心，縮成唱片標籤
  if(dead){for(const d of[-1,1]){c.save();c.globalAlpha=1-du*.85;c.translate(d*du*.75,du*.25);c.rotate(d*du*.5);c.beginPath();c.moveTo(0,-2);for(let i=0;i<9;i++)c.lineTo((i%2?.12:-.12),-1.6+i*.4);c.lineTo(0,2);c.lineTo(d*2.4,2);c.lineTo(d*2.4,-2);c.clip();shell();face();c.restore()}const q=.62-.24*du;c.globalAlpha=1;c.fillStyle=VIO;c.beginPath();c.arc(0,0,q,0,TAU);c.fill();c.strokeStyle='#e4d6ff';c.lineWidth=.03;for(const z of[.8,.55]){c.beginPath();c.arc(0,0,q*z,0,TAU);c.stroke()}c.fillStyle='#071226';c.beginPath();c.arc(0,0,.05,0,TAU);c.fill()}
- else{shell();
+ else{
+  // 3 級以上外殼解鎖：四片護甲往外推，露出發亮的內圈
+  const o=openK(3);if(o>.02){c.globalAlpha=.5*o;c.strokeStyle=VIO;c.lineWidth=.1;c.beginPath();c.arc(0,0,1.12,0,TAU);c.stroke();for(const n of[.72,2.42,3.86,5.56]){const q=1+.3*o+.03*t;c.globalAlpha=1;c.strokeStyle='#123b6b';c.lineWidth=.07;c.beginPath();c.moveTo(Math.cos(n)*.95,Math.sin(n)*.95);c.lineTo(Math.cos(n)*q,Math.sin(n)*q);c.stroke();c.strokeStyle=F.c;c.lineWidth=.2;c.beginPath();c.arc(0,0,q,n-.34,n+.34);c.stroke();c.strokeStyle='#143c74';c.lineWidth=.12;c.beginPath();c.arc(0,0,q,n-.34,n+.34);c.stroke()}c.globalAlpha=1}
+  shell();
   // 命中處凹陷
   if(u>=100&&u<300){const z=1-(u-100)/200,X=Math.cos(hitA)*.86,Y=Math.sin(hitA)*.86;c.globalAlpha=z;c.fillStyle='#040b19';c.beginPath();c.arc(X,Y,.2*z+.06,0,TAU);c.fill();c.strokeStyle='#9ffcef';c.lineWidth=.05;c.beginPath();c.arc(X,Y,.24*z+.08,0,TAU);c.stroke();c.globalAlpha=1}
   if(low){c.fillStyle=VIO;c.beginPath();c.arc(-.42,.42,.17+.03*t,0,TAU);c.fill();c.strokeStyle='#d9c6ff';c.lineWidth=.035;for(const n of[2.36,3.3,1.2]){c.beginPath();c.moveTo(-.42+Math.cos(n)*.15,.42+Math.sin(n)*.15);c.lineTo(Math.cos(n)*.66-.1,Math.sin(n)*.6+.1);c.lineTo(Math.cos(n+.15)*.92,Math.sin(n+.15)*.92);c.stroke()}}
@@ -873,11 +889,12 @@ function fxd(f,ms){const u=Math.max(0,(ms-f.t)/f.d),v=1-u;c.globalAlpha=v;
 function flames(ms){if(G?.state!='fight'||!G.pairs().some(x=>x.id=='heat'))return;for(let k=0;k<3;k++){const[x,y]=feet(k),on=k<G.flame;c.globalAlpha=on?1:.28;icon('fire',x,y,Math.max(11,foeR*.17)*(on&&!cfg.calm?1+.08*Math.sin(ms/110+k):1),on?RE.heat.c:'#fff',on?2:0)}c.globalAlpha=1}
 let prev=0;
 function frame(ms){requestAnimationFrame(frame);const dt=Math.min(.05,(ms-prev)/1000);prev=ms;if(!W||!B.length)return;
- if(G&&!paused&&ac.state=='running'){sync();schedule();G.advance(now());if(demo)demoTick(now());if(!G)return;flush();const hush=ac.currentTime<hushT;filt.frequency.setTargetAtTime(hush?240:G.stab<30&&G.state=='fight'?1500:18000,ac.currentTime,hush?.012:.05)}
- if(cal)calTick();const pos=G?(paused?shown.pos||0:shown.pos=now()):ms/145,fight=G&&G.state=='fight',dr=fight&&G.inDrop(pos),bl=fight&&G.drop&&!dr,calm=cfg.calm,keys=LAY[cfg.lay].keys;
+ if(G&&!paused&&ac.state=='running'){sync();schedule();const at=now();if(demo)demoHit(at);G.advance(at);if(demo)demoTick(at);if(!G)return;flush();const hush=ac.currentTime<hushT;filt.frequency.setTargetAtTime(hush?240:G.stab<30&&G.state=='fight'?1500:18000,ac.currentTime,hush?.012:.05)}
+ // 卡頓時這一格的時間戳會比剛發生的事還早，改用現在的時間
+ ms=Math.max(ms,performance.now());if(cal)calTick();const pos=G?(paused?shown.pos||0:shown.pos=now()):ms/145,fight=G&&G.state=='fight',dr=fight&&G.inDrop(pos),bl=fight&&G.drop&&!dr,calm=cfg.calm,keys=LAY[cfg.lay].keys;
  const st='#08152D';if(shown.st!=st){shown.st=st;$('app').style.background=st}
  c.clearRect(0,0,W,H);c.save();const idle=!G&&!cal;if(idle&&W>900)c.translate(W*.2,0);
- if(!cal){const lv=fight?dr?5:G.hype:0;stage(pos,ms,lv,calm);fx.forEach(f=>f.under&&ms-f.t<f.d&&fxd(f,ms));c.globalAlpha=1;c.save();if(!calm)c.translate((Math.random()-.5)*shake*.5,(Math.random()-.5)*shake*.5);foe(pos,ms);c.restore();water(pos,ms,calm);flames(ms)}else c.drawImage(far(),0,0,W,H);if(fight){const n=Math.round(G.shield);for(let k=0;k<n;k++)icon('shield',W/2+Math.min(foeR*1.72,W/2-50)+k*30,MY+foeR*.62,15,SK.shield.c);if(G.burn>=1){icon('fire',W/2-Math.min(foeR*1.72,W/2-26),MY+foeR*.62,15+Math.min(8,G.burn),SK.fire.c);text('×'+Math.floor(G.burn),W/2-Math.min(foeR*1.72,W/2-26),MY+foeR*.62+34,16,'#fff')}}
+ if(!cal){const lv=fight?dr?5:G.hype:idle?1:0;stage(pos,ms,lv,calm);fx.forEach(f=>f.under&&ms-f.t<f.d&&fxd(f,ms));c.globalAlpha=1;c.save();if(!calm)c.translate((Math.random()-.5)*shake*.5,(Math.random()-.5)*shake*.5);foe(pos,ms);c.restore();water(pos,ms,calm);flames(ms)}else c.drawImage(far(),0,0,W,H);if(fight){const n=Math.round(G.shield);for(let k=0;k<n;k++)icon('shield',W/2+Math.min(foeR*1.72,W/2-50)+k*30,MY+foeR*.62,15,SK.shield.c);if(G.burn>=1){icon('fire',W/2-Math.min(foeR*1.72,W/2-26),MY+foeR*.62,15+Math.min(8,G.burn),SK.fire.c);text('×'+Math.floor(G.burn),W/2-Math.min(foeR*1.72,W/2-26),MY+foeR*.62+34,16,'#fff')}}
  if(idle){c.restore();return}
  // PAD 底
  const fall=falling(),V=fight&&!G.drop?G.view(pos,fall):{now:[],next:[]},at={},nx={},no={},cur=V.now[0]||V.next[0];V.now.forEach(q=>at[q.p]=q);V.next.forEach(q=>nx[q.p]=q);
