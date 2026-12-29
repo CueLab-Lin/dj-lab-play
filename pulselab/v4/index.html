@@ -658,9 +658,10 @@ function flush(){const m=M(),T=performance.now(),t=ac.currentTime;for(const e of
  if(e.t=='show')e.p.forEach(q=>gh[q]=T);
  if(e.t=='half'){half=e.H}
  if(e.t=='break'){run.brk=e.s;big('整組擋下！破綻 ×1.8',GOLD);bell(r0+60,t,.4,.12);bell(r0+67,t+.07,.4,.12)}
- if(e.t=='strike'||e.t=='slip'){track(0);fx=fx.filter(f=>f.judge!==p+1);say(e.early?'剛才太早了':G.rx?'漏掉了':'沒按到',{judge:p+1,x,y:B[p].y+B[p].h*.86,c:RED,s:Math.min(22,B[p].w*.15),d:750})}
- if(e.t=='strike'){if(!G.rx)hushed();mad=1;shake=G.rx?6:14;flash=G.rx?.15:.5;add({k:'claw',p,d:360})}
- if(e.t=='slip')add({k:'miss',p,d:300});
+ const onNow=(e.t=='strike'||e.t=='slip')&&G.view(now(),falling()).now.some(q=>q.p==p);
+ if(e.t=='strike'||e.t=='slip'){track(0);if(!onNow){fx=fx.filter(f=>f.judge!==p+1);say(e.early?'剛才太早了':G.rx?'漏掉了':'沒按到',{judge:p+1,x,y:B[p].y+B[p].h*.86,c:RED,s:Math.min(22,B[p].w*.15),d:750})}}
+ if(e.t=='strike'){if(!G.rx)hushed();mad=1;shake=G.rx?6:14;flash=G.rx?.15:.5;if(!onNow)add({k:'claw',p,d:360})}
+ if(e.t=='slip'&&!onNow)add({k:'miss',p,d:300});
  if(e.t=='saved'){big('護盾擋住了',SK.shield.c);osc('triangle',900,t,.3,.25,400)}
  if(e.t=='hurt'&&e.why=='mash')note('沒亮的 PAD 不要亂按，會扣血',2500);
  if(e.t=='cast'){ct[p]=T;const s=SK[e.id].c;if(e.by!==undefined)add({k:'zap',a:e.by,b:p,c:s,d:260});if(e.res)add({k:'zap',a:p,b:G.lay.mir(p),c:s,d:300,w:7});if(e.id=='bolt')add({k:'bolt',x0:x,y0:y,c:s,d:240,w:e.by===undefined?7:4,z:Math.random()*9});if(e.by===undefined){if(e.id=='bolt'){osc('sawtooth',1700,t,.13,.12,180)}if(e.id=='fire')nz(t,.25,.16,'bandpass',500,1800);if(e.id=='shield')bell(r0+55,t,.3,.07);if(e.id=='echo')bell(r0+60+x0[1],t+G.sd,.3,.07);if(e.id=='charge')osc('triangle',300,t,.16,.12,900)}}
@@ -694,7 +695,7 @@ function foe(pos,ms){ // 喇叭怪：身體隨拍子鼓動，眼睛跟著指針�
 
 // 現在這顆：整顆實心、放大、白邊。下一顆：只有一層很淡的底色。其他只留很淡的順序數字
 let litQ=Array(8).fill(null),litT=Array(8).fill(0);
-function lamp(p,q,col,ms){if(litQ[p]!==q){litQ[p]=q;litT[p]=ms}const b=B[p],[x,y]=ctr(p),u=Math.min(1,(ms-litT[p])/140),z=(1.05+(cfg.calm?0:.09*(1-u)))/2,w=b.w*z,h=b.h*z,r=Math.min(20,b.w*.13);c.globalAlpha=1;c.fillStyle='#fff';rr(x-w-5,y-h-5,w*2+10,h*2+10,r+5);c.fill();c.fillStyle=col;rr(x-w+3,y-h+3,w*2-6,h*2-6,r);c.fill()}
+function lamp(p,q,col,ms){if(litQ[p]!==q){litQ[p]=q;litT[p]=ms;fx=fx.filter(f=>f.judge!==p+1&&!((f.k=='claw'||f.k=='miss')&&f.p==p))}const b=B[p],[x,y]=ctr(p),u=Math.min(1,(ms-litT[p])/140),z=(1.05+(cfg.calm?0:.09*(1-u)))/2,w=b.w*z,h=b.h*z,r=Math.min(20,b.w*.13);c.globalAlpha=1;c.fillStyle='#fff';rr(x-w-5,y-h-5,w*2+10,h*2+10,r+5);c.fill();c.fillStyle=col;rr(x-w+3,y-h+3,w*2-6,h*2-6,r);c.fill()}
 function num(p,n,col,al,k){const b=B[p],[x,y]=ctr(p);c.globalAlpha=al;c.fillStyle=col;c.font=`${Math.min(b.w,b.h)*k}px "Dela Gothic One",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(n,x,y+b.h*.02);c.globalAlpha=1}
 // 短落下：PAD 上方一小段，最低的先按，碰到 PAD 就按
 const falling=()=>cfg.tip=='fall'&&cfg.lay=='six',FALL=8;
@@ -716,7 +717,8 @@ function frame(ms){requestAnimationFrame(frame);const dt=Math.min(.05,(ms-prev)/
  if(cur)for(const e of cur.H.all)if(e.n>=cur.n&&!(e.p in no)&&!(e.n==cur.n&&![...V.now,...V.next].some(q=>q.p==e.p&&q.n==e.n&&q.H==cur.H)))no[e.p]=e.n;
  if(!cur&&half?.t=='show'&&fight&&!G.drop)for(const e of half.all)if(!(e.p in no))no[e.p]=e.n;
  for(const p in nx)if(!(p in no))no[p]=nx[p].n;
- if(fall&&fight&&!G.drop){for(let p=0;p<8;p++)if(G.open[p]&&B[p].w)lane(p);for(const q of G.cues)if(!q.hit&&!q.miss)drop1(q.p,q.s-pos,q.red?RED:GOLD,q.n,q==V.now[0]||V.next.includes(q)?1:.5)}
+ if(fall&&cur)for(const p in no)if(!(p in at))delete no[p];
+ if(fall&&fight&&!G.drop){for(let p=0;p<8;p++)if(G.open[p]&&B[p].w)lane(p)}
  for(const p of [0,1,2,3,4,5,6,7].sort((a,b)=>(a in at)-(b in at))){const b=B[p];if(!b.w)continue;const r=Math.min(18,b.w*.12),[x,y]=ctr(p),op=cal?p==LAY[cfg.lay].open[0][0]||p==LAY[cfg.lay].open[1][0]:!G||G.open[p],h=Math.max(0,1-(ms-pressed[p])/200);
   if(!op){c.globalAlpha=.22;c.strokeStyle='#fff';c.lineWidth=2;c.setLineDash([6,8]);rr(b.x+2,b.y+2,b.w-4,b.h-4,r);c.stroke();c.setLineDash([]);c.globalAlpha=1;continue}
   c.fillStyle=dr?PADS[(p+Math.floor(pos))%8].c:'#0d0b0c';rr(b.x,b.y,b.w,b.h,r);c.fill();
@@ -731,6 +733,7 @@ function frame(ms){requestAnimationFrame(frame);const dt=Math.min(.05,(ms-prev)/
   c.fillStyle=bg?'#171314':'#fff';c.globalAlpha=bg?.8:.55;c.font=`${Math.min(18,b.w*.16)}px "Dela Gothic One",sans-serif`;c.textAlign='left';c.textBaseline='bottom';c.fillText(keys[p],b.x+9,b.y+b.h-6);c.globalAlpha=1;
   // 留在 PAD 上的音：右上角的小青點，自動響時閃一下
   if(G){let n=0;for(const e of G.tr[p])if(e)n++;for(let k=0;k<Math.min(n,6);k++){c.globalAlpha=.65+.35*L;c.fillStyle=MINT;c.beginPath();c.arc(b.x+b.w-11-k*10,b.y+11,3.4+3*L,0,7);c.fill()}if(L>0&&n){c.globalAlpha=L*.9;c.strokeStyle=MINT;c.lineWidth=3;c.beginPath();c.arc(b.x+b.w-11,b.y+11,10+12*(1-L),0,7);c.stroke()}c.globalAlpha=1}}
+ if(fall&&fight&&!G.drop)for(const q of G.cues)if(!q.hit&&!q.miss&&!V.now.includes(q))drop1(q.p,q.s-pos,q.red?RED:GOLD,q.n,V.next.includes(q)?1:.5);
  // 共鳴與連動的常駐記號
  if(G&&!dr)for(let p=0;p<8;p++){if(!G.sk[p]||!G.open[p])continue;for(const q of G.lay.adj(p))if(q>p&&G.sk[q]&&G.open[q]){const a=ctr(p),b=ctr(q),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;c.fillStyle='#fff';c.beginPath();c.arc(mx,my,fight?4:6,0,7);c.fill()}if(G.res(p)){const b=B[p];c.strokeStyle=SK[G.sk[p].id].c;c.lineWidth=3;c.globalAlpha=fight?.35:.8;rr(b.x-4,b.y-4,b.w+8,b.h+8,20);c.stroke();c.globalAlpha=1}}
  c.globalAlpha=1;
