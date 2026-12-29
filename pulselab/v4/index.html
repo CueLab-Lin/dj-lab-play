@@ -356,7 +356,7 @@ function audio(){
  duck=ac.createGain();duck.connect(filt);wet=ac.createGain();wet.gain.value=.22;const cv2=ac.createConvolver(),ir=ac.createBuffer(2,ac.sampleRate*1.1,ac.sampleRate);for(let q=0;q<2;q++){const x=ir.getChannelData(q);for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*(1-i/x.length)**3.2}cv2.buffer=ir;wet.connect(cv2);cv2.connect(filt);
  buses=PADS.map((_,p)=>{const g=ac.createGain(),n=ac.createStereoPanner();n.pan.value=[0,.05,-.45,0,-.35,.35,0,.5][p];g.connect(n);n.connect(p==0?filt:duck);if(p==1||p>3){const w=ac.createGain();w.gain.value=p==1?.5:1;n.connect(w);w.connect(wet)}return g});
  dry=ac.createGain();dry.connect(hpf);hands=PADS.map((_,p)=>{const g=ac.createGain(),n=ac.createStereoPanner();n.pan.value=[0,.05,-.45,0,-.35,.35,0,.5][p];g.connect(n);n.connect(dry);if(p==1||p>3){const w=ac.createGain();w.gain.value=p==1?.5:1;n.connect(w);w.connect(wet)}return g});
- fuzz=ac.createGain();const fs=ac.createWaveShaper(),fc=new Float32Array(1024),fg=ac.createGain();for(let i=0;i<1024;i++)fc[i]=Math.tanh((i/511.5-1)*5);fs.curve=fc;fs.oversample='2x';fg.gain.value=.16;fuzz.connect(fs);fs.connect(fg);fg.connect(duck);
+ fuzz=ac.createGain();const fs=ac.createWaveShaper(),fc=new Float32Array(1024),fg=ac.createGain();for(let i=0;i<1024;i++)fc[i]=Math.tanh((i/511.5-1)*5);fs.curve=fc;fs.oversample='2x';fg.gain.value=.11;fuzz.connect(fs);fs.connect(fg);fg.connect(duck);
  nbuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
 const vol=()=>master&&(master.gain.value=(cfg.vol/100)**2*1.1);
 function env(t,v,d,a=.002){const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d);g.connect(bus||filt);return g}
@@ -451,23 +451,29 @@ function pulse(s,t){ // 底拍，讓玩家隨時抓得到拍子
  const i=s%16,[r,x]=chord(s);if(i%4==0){bus=dry;nz(t,.03,i?.13:.24,'highpass',i?6500:4200);bus=null}
  if(i==0)x.forEach(m=>osc('triangle',hz(r+24+m),t,G.sd*15,.035,0,.12))}
 // 伴奏跟著瘋狂等級一層一層疊，速度不變。底鼓一直保持乾淨
-function band(s,t,l){const i=s%16,[r,x]=chord(s),bar=s>>4,build=G.drop,low=(o,d,v)=>{syn('sawtooth',hz(r+o),t,d,v,900,200,2);osc('sine',hz(r+o),t,d,v*1.3)};
+// 聲納：和弦五度，固定在 500–900 Hz，隔一下回一聲小的。前三級壓低，不讓人誤會成該按了
+function sonar(s,t,d,v,gap){let f=hz(chord(s)[0]+7);while(f<500)f*=2;while(f>900)f/=2;osc('sine',f,t,d,v,0,.006);osc('sine',f,t+gap*G.sd,d,v*.2,0,.006)}
+function band(s,t,l){const i=s%16,[r,x]=chord(s),bar=s>>4,build=G.drop,low=(o,d,v)=>{let f=hz(r);while(f<45)f*=2;while(f>90)f/=2;f*=2**(o/12);osc('sine',f,t,d,v*1.7);osc('triangle',f*2,t,d,v*.45);if(l>1)syn('sawtooth',f*2,t,.13,v*.8,850,180,2)};
  if(!build&&ST.k.includes(i)){bus=buses[0];const g=duck.gain;g.cancelScheduledValues(t);g.setValueAtTime(.6,t);g.linearRampToValueAtTime(1,t+.15);voice(0,s,t,.5+.05*l);bus=null}
- bus=duck;if(l<2?i%8==0:[0,3,6,8,11,14].includes(i))low(i==6||i==14?12:0,l<2?.16:.13,.15);
- if(l>0&&i%4==2)nz(t,.09,.15,'highpass',7000);
- if(l>1&&ST.s.includes(i)){clap(t,.42);if(ST.g)nz(t,.05,.08,'bandpass',2300)}if(l>1&&ST.g?.includes(i)){bus=buses[1];voice(1,s,t,.1);bus=duck}
+ bus=duck;if(l<2?i%8==0:[0,3,6,8,11,14].includes(i))low(i==6||i==14?12:0,l<2?.2:.13,.15);
+ if(!build&&l<3&&bar%2==1&&i==12)sonar(s,t,.32,.055,2);
+ if(l>0&&i%4==2)nz(t,.065,.15,'highpass',7000);
+ if(l>0&&l<4&&i%8==6)osc('triangle',480,t,.045,.07,920);
+ if(l>1&&ST.s.includes(i)){clap(t,.42);nz(t+.05,.16,.09,'bandpass',1500);if(ST.g)nz(t,.05,.08,'bandpass',2300)}if(l>1&&ST.g?.includes(i)){bus=buses[1];voice(1,s,t,.1);bus=duck}
  if(l>2){nz(t,.022,i%4==0?.04:i%2?.09:.065,'highpass',9500);if(bar%2==1&&i>11)nz(t,.06,.1+.05*(i-12),'bandpass',1800)}
- if(l>3){if(i%2==0){const m=tune(s,r,x)??r+x[1];bus=fuzz;syn('sawtooth',hz(m+36),t,.2,.5,4200,1200,2);syn('sawtooth',hz(m+24)*1.006,t,.2,.35,3000,900,2)}bus=duck;if(i%4==2)x.forEach(m=>osc('sawtooth',hz(r+36+m),t,.12,.045));if(i==0&&bar%2==0)nz(t,1.1,.2,'highpass',5200)}
+ if(!build&&l==3&&i==12)sonar(s,t,.14,.06,1);
+ if(l>3){if(i%2==0){const m=tune(s,r,x)??r+x[1];bus=fuzz;for(const c of[-5,5])syn('sawtooth',hz(m+36)*2**(c/1200),t,.2,.38,4200,1200,2);syn('sawtooth',hz(m+24),t,.2,.22,3000,900,2)}bus=duck;if(i%4==2)x.forEach(m=>osc('sawtooth',hz(r+36+m),t,.12,.045));if(i==0&&bar%2==0)nz(t,1.1,.2,'highpass',5200)}
  bus=null}
 // Drop：曲風自己的鼓和低音全開，主旋律由大合奏唱出來
 function dropBar(s,t){const i=s%16,[r,x]=chord(s);if(s==G.drop.start){const g=lift.gain;g.cancelScheduledValues(t);g.setValueAtTime(1.75,t)}
  if(ST.k.includes(i)||i==0)play(0,s,t,1);if(ST.s.includes(i))play(1,s,t,.95);bus=duck;nz(t,.045,i%4==2?.24:.12,'highpass',7500);
  if(i%2==0){voice(3,s,t,.8);const m=tune(s,r,x)??r;for(const e of[.994,1,1.006])syn('sawtooth',hz(m+36)*e,t,.26,.11,7500,1600,1);osc('square',hz(m+48),t,.2,.05)}
  if(i%4==0)x.forEach(m=>syn('sawtooth',hz(r+36+m),t,.3,.1,6000,900,1));
+ if(s>=G.drop.start+8&&i%2==0&&tune(s,r,x)===null)sonar(s,t,.14,.06,1);
  if(i==0){nz(t,1.4,.5,'highpass',2500);osc('sine',120,t,1.1,.8,28)}bus=null}
 // 按下 DROP 先把伴奏抽掉半拍，拍點聲留著
 // 鋪陳：抽掉低頻、小鼓越滾越密、音高爬升，最後一拍全部靜音，再落下
-function riser(){const t=ac.currentTime,dg=duck.gain;dg.cancelScheduledValues(t);dg.setValueAtTime(.05,t);dg.setValueAtTime(.05,t+2*G.sd);dg.linearRampToValueAtTime(1,t+2*G.sd+.03);bus=dry;osc('sine',160,t,.2,.5,40);bus=null;const at=t0+G.drop.start*G.sd,hush=at-4*G.sd,f=hpf.frequency;f.cancelScheduledValues(t);f.setValueAtTime(30,t);if(hush>t+.05)f.exponentialRampToValueAtTime(650,hush);f.setValueAtTime(20,at-.01);
+function riser(){const t=ac.currentTime,dg=duck.gain;dg.cancelScheduledValues(t);dg.setValueAtTime(.05,t);dg.setValueAtTime(.05,t+2*G.sd);dg.linearRampToValueAtTime(1,t+2*G.sd+.03);bus=dry;osc('sine',160,t,.2,.5,40);bus=null;const at=t0+G.drop.start*G.sd,hush=at-4*G.sd,f=hpf.frequency;f.cancelScheduledValues(t);f.setValueAtTime(30,t);if(hush>t+.05)f.exponentialRampToValueAtTime(650,hush);f.setValueAtTime(20,at-.01);if(at-2*G.sd>t){bus=dry;sonar(G.drop.start-1,at-2*G.sd,.14,.16,1);bus=null}
  for(let k=2;k<=8;k++){const b=at-4*k*G.sd,n=k>5?1:k>3?2:4;if(b>t)for(let j=0;j<n;j++)nz(b+j*4*G.sd/n,.09,.3+.05*(5-Math.min(5,k)),'bandpass',1300+(8-k)*220)}
  const d=Math.max(.15,hush-t);nz(t,d,.28,'bandpass',300,7000);const o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(hz(PR[0]+24),t);o.frequency.exponentialRampToValueAtTime(hz(PR[0]+48),t+d);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.12,t+d);g.gain.setValueAtTime(0,t+d);o.connect(g);g.connect(filt);o.start(t);o.stop(t+d+.02)}
 // 擋下：短而重的一撞。漏擋：伴奏悶住半拍，節拍和手上的音照常
@@ -689,7 +695,10 @@ const add=o=>{if(fx.length<200)fx.push({...o,t:performance.now()+(o.at||0)})},sa
 const spring=(u,p)=>u<0||u>320?0:Math.exp(-u/85)*Math.cos(u/38)*p*Math.min(1,u/12+.35);
 // 打擊跟著等級變重。低頻同一拍只留一記；特效只碰怪物，不停拍
 function punch(e,x,y,m){const l=e.free?5:G.hype,t=ac.currentTime,P=e.g=='perfect';if(l>0)for(let k=0;k<2+l;k++){const a=Math.random()*6.3,v=140+60*l;add({k:'bit',under:1,x:m.x+Math.cos(a)*foeR*.9,y:m.y+Math.sin(a)*foeR*.9,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,c:G.foe.c,d:420,z:9})}
- bus=dry;nz(t,.018,.2+.03*l,'highpass',2600);if(l>1&&lowOK(t))osc('sine',150+10*l,t,.13+.02*l,.3+.05*l,42);if(l>2&&P)[1,1.48,2.09].forEach(q=>osc('square',980*q,t,.06,.045));bus=null;
+ // 打中的瞬間伴奏讓開一下，手打才不會被蓋住
+ if(!G.drop||G.inDrop(now())){const g=duck.gain;g.cancelScheduledValues(t);g.setValueAtTime(l>1?.5:.65,t);g.linearRampToValueAtTime(1,t+.13)}
+ // 按下當下是短撞點加水刃聲（比 PAD 自己的樂器小聲），低音等水刃打到才出
+ bus=dry;nz(t,.018,.2+.03*l,'highpass',2600);nz(t,.055,.09,'bandpass',1200,5000);osc('sine',700,t,.035,.035,1400);if(lowOK(t))osc('triangle',190,t+.09,.11,.2+.07*l,72);if(l>2&&P)[1,1.48,2.09].forEach(q=>osc('square',980*q,t,.06,.045));bus=null;
  if(l>1){knock={t:performance.now(),x:x<m.x?.9:-.9,y:-.6,p:.9+.2*l};shake=Math.max(shake,2+l*2)}
  if(l>2&&P)add({k:'crack',under:0,a:Math.random()*6.3,d:260});
  if(l>3&&(e.free?Math.round(now())%4==0:Math.round(now())%8==0)){add({k:'wave',under:1,d:420,c:G.foe.c})}}
